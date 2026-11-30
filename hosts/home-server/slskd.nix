@@ -16,10 +16,36 @@ let
       pkgs.jq
     ];
     text = ''
-      dir=$(jq -er '.localDirectoryName' <<<"''${SLSKD_SCRIPT_DATA:-}") || {
+      data=''${SLSKD_SCRIPT_DATA:-}
+      dir=$(jq -er '.localDirectoryName' <<<"$data") || {
         echo "slskd-wrtag-hook: no .localDirectoryName in SLSKD_SCRIPT_DATA" >&2
         exit 1
       }
+      user=$(jq -er '.username' <<<"$data")
+      remote=$(jq -er '.remoteDirectoryName' <<<"$data")
+
+      # slskd raises DownloadDirectoryComplete once nothing in the folder is
+      # still pending, and a failed transfer no longer counts as pending, so
+      # the event also fires for a folder with a file missing. wrtag then
+      # matches the gap against the wrong release, shifting every later
+      # track's title by one. Only import when the latest attempt at every
+      # file succeeded; retrying the failed file in slskd fires the event
+      # again, and then this passes.
+      failed=$(
+        curl -fsS -m 30 http://127.0.0.1:5030/api/v0/transfers/downloads |
+          jq -r --arg u "$user" --arg d "$remote" '
+            [.[] | select(.username == $u) | .directories[] | select(.directory == $d) | .files[]]
+            | group_by(.filename) | map(max_by(.requestedAt))
+            | map(select(.state != "Completed, Succeeded"))
+            | .[] | "  \(.state): \(.filename | split("\\") | last)"'
+      ) || {
+        echo "slskd-wrtag-hook: can't check the transfers for $dir, not queueing it" >&2
+        exit 1
+      }
+      if [ -n "$failed" ]; then
+        printf 'slskd-wrtag-hook: not queueing %s, some files did not download:\n%s\n' "$dir" "$failed" >&2
+        exit 1
+      fi
 
       echo "slskd-wrtag-hook: queueing $dir"
       # confirm=false: perfect matches import automatically, low-confidence ones
