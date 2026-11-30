@@ -1,0 +1,23 @@
+--- a/addon/lyrics/lyrics.go
++++ b/addon/lyrics/lyrics.go
+@@ -4,6 +4,7 @@
+ 	"context"
+ 	"errors"
+ 	"fmt"
++	"log/slog"
+ 	"strings"
+ 	"sync"
+ 	"time"
+@@ -64,7 +65,11 @@
+ 
+ 				lyricData, err := l.source.Search(ctx, normtag.Get(t, normtag.ArtistCredit), normtag.Get(t, normtag.Title), duration)
+ 				if err != nil && !errors.Is(err, lyrics.ErrTrackNotFound) {
+-					return err
++					// the tracks are already in place by now, so failing here
++					// leaves a job that can't be retried. a lookup miss is not
++					// worth that; skip the track and carry on
++					slog.WarnContext(ctx, "lyrics lookup failed, skipping", "path", path, "err", err)
++					return nil
+ 				}
+ 
+ 				lt := map[string][]string{}

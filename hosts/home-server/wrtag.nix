@@ -26,6 +26,20 @@ let
             hash = "sha256-v4F1N5Q3UuD6YwwO1aSpdKgozecgstIXF2leRfFm/2U=";
           };
           vendorHash = "sha256-EchVZbdpXXJ4D+5PxwkdEHVoAQOVzn7qGbSEQmNjrvQ=";
+          # wrtag moves the tracks first and runs addons after, so an lrclib 429
+          # in the lyrics addon failed a job whose files were already in the
+          # library; a retry then found an empty source dir ("no tracks").
+          patches = [
+            # Backport from 0.35 (unreleased): send an lrclib app id, which
+            # raises its rate limit, and pace requests to 180/min to match.
+            (pkgs-unstable.fetchpatch {
+              url = "https://github.com/sentriz/wrtag/commit/84e3a459f68f135b276efeb28fef2d308dfd9f61.patch";
+              hash = "sha256-XMZudKl8kUe84zPPWAmmgzLarjd3AESw/KGeMIwXtUU=";
+            })
+            # Log a failed lyrics lookup and skip the track instead of
+            # failing the whole import.
+            ./wrtag-lyrics-nonfatal.patch
+          ];
         }
       );
 
