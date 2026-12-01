@@ -83,6 +83,12 @@ in
       # that's always on, so WRTAG_WEB_API_KEY (below) is still required for the
       # slskd post-download hook.
       WRTAG_WEB_AUTH = "disabled";
+      # All of wrtag's HTTP goes through http.DefaultTransport, which honours
+      # this: MusicBrainz, the Cover Art Archive and its archive.org image
+      # redirects, lrclib. Exits through tinyproxy on drake (see
+      # ../drake/wrtag-proxy.nix), since MusicBrainz resets many of the
+      # handshakes it gets from here, even over a NetBird route via drake.
+      HTTPS_PROXY = "http://drake.netbird.cloud:8888";
     };
 
     path = [ pkgs-unstable.rsgain ]; # wrtag's replaygain addon shells out to it

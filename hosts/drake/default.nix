@@ -21,6 +21,7 @@
     ./postgresql.nix
     ./restic.nix
     ./jobscout.nix
+    ./wrtag-proxy.nix
     inputs.jobscout.nixosModules.default
   ];
 
