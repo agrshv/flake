@@ -29,6 +29,7 @@
     ./bulwark.nix
     ./forgejo.nix
     ./forgejo-runner.nix
+    ./hardening.nix
     ./dufs.nix
     ./immich.nix
     ./jellyfin.nix
