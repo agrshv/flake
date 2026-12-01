@@ -245,6 +245,19 @@ in
   # Alerts travel vmalert -> Alertmanager -> ntfy, so a break there would be
   # silent. Check it from outside that path: a failing check fails this unit,
   # and ../common/ntfy-alerts.nix posts unit failures to ntfy directly.
+  #
+  # That still leaves drake itself: if it dies, the whole alerting stack and
+  # ntfy die with it and nothing says so. So the check also reports to
+  # healthchecks.io, outside both hosts: a success ping every 15 minutes, /fail
+  # when the check fails. Silence (drake down) or /fail makes healthchecks.io
+  # alert on its own. Check settings there: period 15 min, grace 30 min (a
+  # deploy restarts the timer). Its notifications must not go to an
+  # @agrshv.dev address or this ntfy: both live on drake.
+  #
+  # `healthchecks/ping-url` in secrets/drake.yaml: the check's full ping URL,
+  # e.g. https://hc-ping.com/<uuid>.
+  sops.secrets."healthchecks/ping-url" = { };
+
   systemd.services.alert-path-check = {
     description = "Check that vmalert and Alertmanager can deliver alerts";
     after = [ "victoriametrics.service" ];
@@ -258,11 +271,24 @@ in
         curl -fsS -m 10 http://127.0.0.1:8428/api/v1/query --data-urlencode "query=$1" \
           | jq -r '.data.result[0].value[1] // "missing"'
       }
+      # A failed ping is logged, not fatal: healthchecks.io notices the
+      # missing ping by itself.
+      hc() {
+        curl -fsS -m 10 --retry 3 -o /dev/null \
+          "$(cat ${config.sops.secrets."healthchecks/ping-url".path})$1" \
+          || echo "healthchecks.io ping failed"
+      }
+      fail() {
+        echo "$1"
+        hc /fail
+        exit 1
+      }
       up=$(q 'min(up{job=~"vmalert|alertmanager"})')
       failed=$(q 'sum(increase(alertmanager_notifications_failed_total[30m]))')
       echo "vmalert/alertmanager up: $up, failed notifications (30m): $failed"
-      [ "$up" = 1 ] || { echo "vmalert or Alertmanager is not being scraped as up"; exit 1; }
-      [ "$failed" = missing ] || [ "''${failed%%.*}" = 0 ] || { echo "Alertmanager failed to deliver $failed notifications"; exit 1; }
+      [ "$up" = 1 ] || fail "vmalert or Alertmanager is not being scraped as up"
+      [ "$failed" = missing ] || [ "''${failed%%.*}" = 0 ] || fail "Alertmanager failed to deliver $failed notifications"
+      hc ""
     '';
   };
   systemd.timers.alert-path-check = {
