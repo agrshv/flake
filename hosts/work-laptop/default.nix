@@ -70,7 +70,9 @@ in
       };
     };
     plymouth = {
-      enable = true;
+      # Off while bootvine (below) owns the boot console: the splash would sit
+      # on top of its job tree. Flip back to true to return to the spinner.
+      enable = false;
       # Plymouth's own spinner, with the NixOS snowflake as its watermark
       # (the module links `logo` there). glow was a "Bizcom" corporate demo.
       theme = "spinner";
@@ -88,9 +90,17 @@ in
     #   tofu boxes. environment.etc below puts the same files back there.
     # - The console view asks for "monospace", which with Inter alone falls
     #   back to proportional Inter. JetBrains Mono (the terminal font) fills it.
-    initrd.systemd.contents."/etc/plymouth/fonts".source = lib.mkForce plymouthFonts;
+    initrd.systemd.contents."/etc/plymouth/fonts" = lib.mkIf config.boot.plymouth.enable {
+      source = lib.mkForce plymouthFonts;
+    };
   };
-  environment.etc."plymouth/fonts".source = plymouthFonts;
+  environment.etc."plymouth/fonts" = lib.mkIf config.boot.plymouth.enable {
+    source = plymouthFonts;
+  };
+
+  # Live tree of systemd jobs on the console during boot and shutdown, from the
+  # initrd through to the greeter.
+  services.bootvine.enable = true;
 
   hardware.i2c.enable = true;
 
