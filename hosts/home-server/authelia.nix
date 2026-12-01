@@ -39,7 +39,7 @@ in
   # Authelia SSO / forward-auth portal, reachable at auth.agrshv.dev.
   #
   # Single instance, file-based user database, PostgreSQL storage backend and
-  # Redis-backed sessions, one-factor auth. It protects nothing by itself — a
+  # Redis-backed sessions, two-factor auth. It protects nothing by itself — a
   # vhost opts in via the nginx auth_request wiring at the bottom of this file.
   #
   # ── One-time bootstrap on the server (before the first deploy) ──────────────
@@ -125,10 +125,17 @@ in
         # Rules are first-match-wins, so the narrow slskd rule must precede the
         # catch-all below. Only user d3spair may reach slskd; the subject list
         # is OR'd, so add e.g. "group:admins" here to widen access.
+        #
+        # Every rule is two_factor: these vhosts are reachable from all of
+        # Kazakhstan, and a password alone (3 tries per 2 min) is the only
+        # thing between a guesser and write access to the library or a
+        # Grafana admin. The second factor is WebAuthn (passkey/security key)
+        # or TOTP, both on by default; enrolling one sends a one-time code
+        # through the notifier below.
         rules = [
           {
             domain = "slskd.agrshv.dev";
-            policy = "one_factor";
+            policy = "two_factor";
             subject = [
               "user:d3spair"
             ];
@@ -137,7 +144,7 @@ in
           # whole book library — so only named users, like slskd.
           {
             domain = "files.agrshv.dev";
-            policy = "one_factor";
+            policy = "two_factor";
             subject = [
               "user:d3spair"
             ];
@@ -146,12 +153,12 @@ in
           # in up as an admin, so only admins get there.
           {
             domain = "grafana.agrshv.dev";
-            policy = "one_factor";
+            policy = "two_factor";
             subject = [ "group:admins" ];
           }
           {
             domain = "*.agrshv.dev";
-            policy = "one_factor";
+            policy = "two_factor";
           }
         ];
       };
