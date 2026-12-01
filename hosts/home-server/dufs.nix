@@ -1,42 +1,25 @@
-{ pkgs, authelia, ... }:
+{ authelia, ... }:
 {
   # dufs — browser uploads into Kavita's library (./kavita.nix), which has no
   # way to add books itself. Runs as kavita so uploaded files already have the
   # owner Kavita needs; its library watcher picks them up. No accounts or
   # database of its own: Authelia in front is the only gate. (Replaced File
-  # Browser, archived upstream on 2026-09-01.) No NixOS module, hence the unit.
-  systemd.services.dufs = {
-    description = "dufs file server for the Kavita library";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "network.target" ];
-    serviceConfig = {
-      # 8080 is miniflux, 8083/8084 nocodb and romm.
-      ExecStart = "${pkgs.dufs}/bin/dufs --bind 127.0.0.1 --port 8085 --allow-upload --allow-delete --allow-search /var/lib/kavita/library";
-      User = "kavita";
-      Group = "kavita";
-      Restart = "on-failure";
-
-      ProtectSystem = "strict";
-      ReadWritePaths = [ "/var/lib/kavita/library" ];
-      ProtectHome = true;
-      PrivateTmp = true;
-      PrivateDevices = true;
-      NoNewPrivileges = true;
-      ProtectKernelTunables = true;
-      ProtectKernelModules = true;
-      ProtectControlGroups = true;
-      # AF_NETLINK: dufs enumerates interface addresses at startup to print
-      # its listen URLs, and exits if it can't.
-      RestrictAddressFamilies = [
-        "AF_INET"
-        "AF_INET6"
-        "AF_NETLINK"
-      ];
-      RestrictNamespaces = true;
-      LockPersonality = true;
-      MemoryDenyWriteExecute = true;
+  # Browser, archived upstream on 2026-09-01.)
+  services.dufs = {
+    enable = true;
+    user = "kavita";
+    group = "kavita";
+    servePath = "/var/lib/kavita/library";
+    # 8080 is miniflux. Loopback is the default.
+    port = 8085;
+    settings = {
+      allow-upload = true;
+      allow-delete = true;
+      allow-search = true;
     };
   };
+  # The module sandboxes the unit itself; this is the one bit it leaves out.
+  systemd.services.dufs.serviceConfig.ProtectHome = true;
 
   # Behind Authelia forward-auth: browser-only, so the login redirect is fine
   # (unlike Kavita's OPDS/KOReader clients). Who may reach it is set in
