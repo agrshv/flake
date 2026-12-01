@@ -17,9 +17,12 @@
     enable = true;
     environmentFile = config.sops.secrets."ntfy/env".path;
     settings = {
-      # 2443 because stalwart owned 443 when this was set up. The module's default listen-http on
-      # 127.0.0.1:2586 stays too — the alert units publish there, so local
-      # notifications never depend on the certificate or the firewall.
+      # 2443 because stalwart owned 443 when this was set up. A plain-HTTP
+      # listener on loopback stays too — the alert units, Alertmanager and the
+      # vmalert healthcheck publish there, so local notifications never depend
+      # on the certificate or the firewall. Pinned: 26.11 moved the module's
+      # default to [::1]:2586, which every one of those 127.0.0.1 URLs misses.
+      listen-http = "127.0.0.1:2586";
       base-url = "https://ntfy.agrshv.dev:2443";
       listen-https = ":2443";
       key-file = "/run/credentials/ntfy-sh.service/key.pem";
