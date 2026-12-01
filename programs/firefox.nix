@@ -104,9 +104,38 @@ in
       # Settings → Search are reset on the next switch.
       search = {
         force = true;
-        default = "ddg";
-        privateDefault = "ddg";
+        default = "searxng";
+        privateDefault = "searxng";
         engines = {
+          # Own instance (hosts/home-server/searx.nix). Suggestions come from
+          # its /autocompleter, which proxies DuckDuckGo's, so typing in the
+          # address bar doesn't reach a search engine directly either.
+          searxng = {
+            name = "SearXNG";
+            urls = [
+              {
+                template = "https://search.agrshv.dev/search";
+                params = [
+                  {
+                    name = "q";
+                    value = "{searchTerms}";
+                  }
+                ];
+              }
+              {
+                template = "https://search.agrshv.dev/autocompleter";
+                type = "application/x-suggestions+json";
+                params = [
+                  {
+                    name = "q";
+                    value = "{searchTerms}";
+                  }
+                ];
+              }
+            ];
+            icon = "https://search.agrshv.dev/favicon.ico";
+            definedAliases = [ "@s" ];
+          };
           google.metaData.hidden = true;
           bing.metaData.hidden = true;
           perplexity.metaData.hidden = true;
