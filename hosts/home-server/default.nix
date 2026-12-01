@@ -29,25 +29,19 @@
     ./bulwark.nix
     ./forgejo.nix
     ./forgejo-runner.nix
-    ./grampsweb.nix
-    ./nocodb.nix
     ./dufs.nix
     ./immich.nix
     ./jellyfin.nix
     ./kavita.nix
-    ./mealie.nix
     ./miniflux.nix
-    ./monica.nix
     ./navidrome.nix
     ./netbird.nix
     ./nginx.nix
     ./paperless.nix
     ./postgresql.nix
     ./qbittorrent.nix
-    ./readeck.nix
     ./redis.nix
     ./restic.nix
-    ./romm.nix
     ./searx.nix
     ./seerr.nix
     ./slskd.nix

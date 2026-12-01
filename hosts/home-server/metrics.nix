@@ -13,7 +13,7 @@ in
   # sectors are the early warning before the box dies.
   services.prometheus.exporters.smartctl.enable = true;
 
-  # Postgres backs Immich, Paperless, Authelia, Forgejo, NocoDB and the *arr
+  # Postgres backs Immich, Paperless, Authelia, Forgejo and the *arr
   # stack. Peer auth as the postgres superuser over the local socket.
   services.prometheus.exporters.postgres = {
     enable = true;

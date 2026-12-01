@@ -21,7 +21,6 @@ let
   # merges with each vhost's own definition rather than clobbering it.
   guardedHosts = [
     "agrshv.dev"
-    "read.agrshv.dev"
     "docs.agrshv.dev"
     "search.agrshv.dev"
     "git.agrshv.dev"
@@ -31,11 +30,6 @@ let
     "slskd.agrshv.dev"
     "wrtag.agrshv.dev"
     "auth.agrshv.dev"
-    "monica.agrshv.dev"
-    "nocodb.agrshv.dev"
-    "gramps.agrshv.dev"
-    "recipes.agrshv.dev"
-    "roms.agrshv.dev"
     "books.agrshv.dev"
     "files.agrshv.dev"
     "webmail.agrshv.dev"
@@ -202,11 +196,6 @@ in
         "_" = {
           default = true;
           locations."/".return = "444";
-        };
-        "read.agrshv.dev" = {
-          forceSSL = true;
-          useACMEHost = "agrshv.dev";
-          locations."/".proxyPass = "http://127.0.0.1:8000";
         };
         "docs.agrshv.dev" = {
           forceSSL = true;
