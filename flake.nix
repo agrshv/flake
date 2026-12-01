@@ -2,14 +2,14 @@
   description = "NixOS system config";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.05";
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
     nixpkgs-unstable.url = "github:NixOS/nixpkgs/nixos-unstable";
     disko = {
       url = "github:nix-community/disko";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     home-manager = {
-      url = "github:nix-community/home-manager/release-26.05";
+      url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     sops-nix = {
@@ -49,13 +49,6 @@
     noctalia-greeter = {
       url = "github:noctalia-dev/noctalia-greeter";
       inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # Unlike noctalia, umbriel publishes no binary cache, so it builds from
-    # source either way; follow our unstable (it pins nixos-unstable upstream
-    # and needs wlroots_0_20) instead of fetching a third nixpkgs.
-    umbriel = {
-      url = "github:noctalia-dev/umbriel";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
     # NCALayer, the EDS signing agent egov.kz needs (not in nixpkgs). Only its
     # home module is used, which builds the package with our pkgs, so follow
@@ -188,7 +181,6 @@
                 users.${me.user}.imports = [
                   ./home.nix
                   inputs.noctalia.homeModules.default
-                  inputs.umbriel.homeModules.default
                   inputs.work.homeModules.default
                   inputs.ncalayer.homeModules.default
                 ];

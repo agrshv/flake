@@ -38,7 +38,6 @@ in
   boot = {
     kernelPackages = pkgs.linuxPackages_latest;
     initrd = {
-      systemd.enable = true;
       luks.devices."cryptroot" = {
         device = "/dev/disk/by-partlabel/disk-main-luks";
         allowDiscards = true;

@@ -1,47 +1,28 @@
 {
   config,
-  pkgs-unstable,
+  pkgs,
   authelia,
   ...
 }:
 let
-  # 0.34 ahead of nixpkgs, which still ships 0.33. It needs go 1.27 while
-  # unstable's own wrtag builds with 1.26, hence the buildGoModule swap. What it
-  # brings here: 503s are retried (up to 5x, 1-4s backoff, honouring
-  # Retry-After) where 0.33 only retried 429. The upstream commit says
-  # "musicbrainz", but the retry sits on http.DefaultTransport, which the
-  # lyrics sources wrap too — so this is also what stops lrclib's frequent 503s
-  # ("process addon: unexpected status code: 503") failing whole imports. Also:
-  # a 60s MusicBrainz timeout, and directories honour the unit's UMask. Drop
-  # this once nixpkgs catches up.
-  wrtag =
-    (pkgs-unstable.wrtag.override { buildGoModule = pkgs-unstable.buildGo127Module; }).overrideAttrs
-      (
-        finalAttrs: _: {
-          version = "0.34.0";
-          src = pkgs-unstable.fetchFromGitHub {
-            owner = "sentriz";
-            repo = "wrtag";
-            tag = "v${finalAttrs.version}";
-            hash = "sha256-v4F1N5Q3UuD6YwwO1aSpdKgozecgstIXF2leRfFm/2U=";
-          };
-          vendorHash = "sha256-EchVZbdpXXJ4D+5PxwkdEHVoAQOVzn7qGbSEQmNjrvQ=";
-          # wrtag moves the tracks first and runs addons after, so an lrclib 429
-          # in the lyrics addon failed a job whose files were already in the
-          # library; a retry then found an empty source dir ("no tracks").
-          patches = [
-            # Backport from 0.35 (unreleased): send an lrclib app id, which
-            # raises its rate limit, and pace requests to 180/min to match.
-            (pkgs-unstable.fetchpatch {
-              url = "https://github.com/sentriz/wrtag/commit/84e3a459f68f135b276efeb28fef2d308dfd9f61.patch";
-              hash = "sha256-XMZudKl8kUe84zPPWAmmgzLarjd3AESw/KGeMIwXtUU=";
-            })
-            # Log a failed lyrics lookup and skip the track instead of
-            # failing the whole import.
-            ./wrtag-lyrics-nonfatal.patch
-          ];
-        }
-      );
+  # nixpkgs' 0.34.0 (503s retried with backoff, 60s MusicBrainz timeout,
+  # directories honour the unit's UMask) plus two lyrics fixes. wrtag moves the
+  # tracks first and runs addons after, so an lrclib 429 in the lyrics addon
+  # failed a job whose files were already in the library; a retry then found an
+  # empty source dir ("no tracks"). Drop the patches once 0.35 is in nixpkgs.
+  wrtag = pkgs.wrtag.overrideAttrs (old: {
+    patches = (old.patches or [ ]) ++ [
+      # Backport from 0.35 (unreleased): send an lrclib app id, which raises
+      # its rate limit, and pace requests to 180/min to match.
+      (pkgs.fetchpatch {
+        url = "https://github.com/sentriz/wrtag/commit/84e3a459f68f135b276efeb28fef2d308dfd9f61.patch";
+        hash = "sha256-XMZudKl8kUe84zPPWAmmgzLarjd3AESw/KGeMIwXtUU=";
+      })
+      # Log a failed lyrics lookup and skip the track instead of failing the
+      # whole import.
+      ./wrtag-lyrics-nonfatal.patch
+    ];
+  });
 
   # Shared with the slskd post-download hook (see slskd.nix). Defines how
   # releases are laid out in the Navidrome library and what extra metadata
@@ -91,7 +72,7 @@ in
       HTTPS_PROXY = "http://drake.netbird.cloud:8888";
     };
 
-    path = [ pkgs-unstable.rsgain ]; # wrtag's replaygain addon shells out to it
+    path = [ pkgs.rsgain ]; # wrtag's replaygain addon shells out to it
 
     serviceConfig = {
       # Reuse the slskd identity: already owns the downloads dir (so `move` can

@@ -20,17 +20,15 @@
     ./programs/fish.nix
     ./programs/ghostty.nix
     ./programs/git.nix
-    ./programs/hyprland.nix
-    ./programs/mango.nix
     ./programs/neovim.nix
     ./programs/nh.nix
+    ./programs/niri.nix
     ./programs/noctalia.nix
     ./programs/remmina.nix
     ./programs/ssh.nix
     ./programs/starship.nix
     ./programs/tasks.nix
     ./programs/udiskie.nix
-    ./programs/umbriel.nix
     ./programs/vesktop.nix
     ./programs/xdg.nix
   ];

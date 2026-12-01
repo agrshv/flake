@@ -239,6 +239,6 @@ in
     "sonarr.agrshv.dev" = vhost config.services.sonarr.settings.server.port;
     "radarr.agrshv.dev" = vhost config.services.radarr.settings.server.port;
     "prowlarr.agrshv.dev" = vhost config.services.prowlarr.settings.server.port;
-    "bazarr.agrshv.dev" = vhost config.services.bazarr.listenPort;
+    "bazarr.agrshv.dev" = vhost config.services.bazarr.settings.general.port;
   };
 }

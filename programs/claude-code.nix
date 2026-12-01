@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   pkgs,
   pkgs-unstable,
@@ -70,6 +71,8 @@ in
   programs.claude-code = {
     enable = true;
     package = pkgs-unstable.claude-code;
+    # Keep the pre-26.11 location: sessions, memory and plugins all live there.
+    configDir = "${config.home.homeDirectory}/.claude";
 
     # ~/.claude/CLAUDE.md — loaded into every session, in every project.
     context = ''
@@ -683,8 +686,7 @@ in
             "kill-session"
             "kill-user"
           ]
-          ++ bashRules "hyprctl" [ "dispatch exit" ]
-          ++ bashRules "uwsm" [ "stop" ];
+          ++ bashRules "niri" [ "msg action quit" ];
       };
       # No attribution in commits or PRs/MRs it writes: no "Co-Authored-By:
       # Claude" trailer or "Generated with Claude Code" footer (empty strings),

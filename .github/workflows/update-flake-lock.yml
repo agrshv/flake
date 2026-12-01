@@ -1,8 +1,7 @@
 # Weekly `nix flake update`, opened as a PR on the update-flake-lock branch
 # (force-pushed, so there is only ever one). PRs made with GITHUB_TOKEN don't
 # trigger other workflows, so check.yml would never run on it: the same
-# fmt + eval runs here before the PR is opened, and check.yml then builds and
-# caches umbriel once the PR is merged to master.
+# fmt + eval runs here before the PR is opened.
 #
 # Needs Settings → Actions → General → "Allow GitHub Actions to create and
 # approve pull requests".

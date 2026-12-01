@@ -4,6 +4,11 @@
   pkgs,
   ...
 }:
+let
+  # TODO before deploying 26.11: `uuid` from /var/lib/gitea-runner/home/.runner
+  # on home-server (see Registration below).
+  runnerUuid = "00000000-0000-0000-0000-000000000000";
+in
 {
   # Forgejo Actions runner (forgejo-runner, the maintained `act` fork). Registers
   # against the local Forgejo at git.agrshv.dev and runs workflow jobs in
@@ -15,26 +20,26 @@
   # inside the job container — resolves the same way everywhere. The KZ GeoIP gate
   # in ./nginx.nix passes because the host's own egress IP is in Kazakhstan.
   #
-  # ── One-time bootstrap on the host ──────────────────────────────────────────
-  # 1. Grab a runner registration token from Forgejo, either:
-  #      • Site admin → Actions → Runners → "Create new runner"  (instance-wide), or
-  #      • as the forgejo user:  forgejo actions generate-runner-token
-  # 2. The NixOS module loads `tokenFile` as a systemd EnvironmentFile, so the
-  #    secret must be in KEY=VALUE form, not the bare token. Put it in sops:
-  #        sops secrets/home-server.yaml
-  #    under `forgejo-runner: token: "TOKEN=<registration-token>"`.
-  #    (Changing the token or labels later triggers automatic re-registration.)
-  # 3. Deploy; the sops restartUnits below re-registers the runner.
+  # ── Registration ────────────────────────────────────────────────────────────
+  # The runner authenticates with a UUID + token pair, not a registration
+  # token (the NixOS 26.11 module doesn't register runners). The existing
+  # pair is in /var/lib/gitea-runner/home/.runner on the host, written when
+  # the old gitea-actions-runner module registered it:
+  #   • `uuid` goes in runnerUuid above (not secret);
+  #   • `token` goes in sops as the bare token, without the old `TOKEN=`:
+  #        sops secrets/home-server.yaml   →   forgejo-runner: token: <token>
+  # For a fresh runner, Site admin → Actions → Runners → "Create new runner"
+  # shows a new pair once.
   # ────────────────────────────────────────────────────────────────────────────
 
   # Named after the instance attribute below: `instances.home` produces
-  # gitea-runner-home.service. Keep the two in step — a stale name here fails
+  # forgejo-runner-home.service. Keep the two in step — a stale name here fails
   # silently, leaving a new token undeployed until something else restarts it.
-  sops.secrets."forgejo-runner/token".restartUnits = [ "gitea-runner-home.service" ];
+  sops.secrets."forgejo-runner/token".restartUnits = [ "forgejo-runner-home.service" ];
 
-  # Container runtime for job execution. The runner module auto-detects podman,
-  # points DOCKER_HOST at /run/podman/podman.sock, and adds the runner to the
-  # `podman` group. Rootful is fine — this is a headless single-user box.
+  # Container runtime for job execution. The runner module sees podman and the
+  # docker labels, points DOCKER_HOST at podman's socket and adds the runner to
+  # the `podman` group. Rootful is fine — this is a headless single-user box.
   virtualisation.podman = {
     enable = true;
     autoPrune.enable = true;
@@ -73,7 +78,7 @@
   # and on deploys it raced Forgejo and nginx, got a 502 and failed (alerting)
   # until Forgejo was up. Forgejo is Type=notify, so ordering after it waits
   # until it is actually serving.
-  systemd.services.gitea-runner-home = {
+  systemd.services.forgejo-runner-home = {
     after = [
       "forgejo.service"
       "nginx.service"
@@ -84,18 +89,19 @@
     ];
   };
 
-  services.gitea-actions-runner = {
-    package = pkgs.forgejo-runner;
-    instances.home = {
-      enable = true;
-      name = "home";
-      url = "https://git.agrshv.dev";
-      tokenFile = config.sops.secrets."forgejo-runner/token".path;
+  services.forgejo-runner.instances.home = {
+    enable = true;
+    settings = {
+      server.connections.default = {
+        url = "https://git.agrshv.dev";
+        uuid = runnerUuid;
+      };
       # "<label>:docker://<image>" — a job's `runs-on: <label>` runs in that image.
-      labels = [
+      runner.labels = [
         "ubuntu-latest:docker://node:20-bookworm"
         "docker:docker://node:20-bookworm"
       ];
     };
+    secrets.server.connections.default.token_url = config.sops.secrets."forgejo-runner/token".path;
   };
 }

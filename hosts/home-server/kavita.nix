@@ -133,7 +133,8 @@ in
   # Don't add the library root itself, or inbox/ gets scanned too.
   services.kavita = {
     enable = true;
-    tokenKeyFile = config.sops.secrets."kavita/token-key".path;
+    # settings.TokenKey defaults to the @token_key@ placeholder, filled from this.
+    credentials.token_key = config.sops.secrets."kavita/token-key".path;
     settings = {
       IpAddresses = "127.0.0.1";
       Port = 5000;

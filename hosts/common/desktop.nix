@@ -2,14 +2,12 @@
   me,
   config,
   pkgs,
-  pkgs-unstable,
   inputs,
   ...
 }:
 {
   imports = [
     inputs.noctalia-greeter.nixosModules.default
-    inputs.umbriel.nixosModules.default
     ./desktop-backup.nix
   ];
   sops.age.keyFile = "/home/${me.user}/.config/sops/age/keys.txt";
@@ -21,9 +19,6 @@
 
   nixpkgs.config = {
     allowUnfree = true;
-    # bitwarden-desktop (programs/bitwarden.nix) is pinned upstream to an Electron
-    # release nixpkgs marks insecure; permit exactly that build. Revisit on bumps.
-    permittedInsecurePackages = [ "electron-39.8.10" ];
   };
 
   time.timeZone = "Asia/Almaty";
@@ -70,13 +65,10 @@
       extra-substituters = [
         "https://noctalia.cachix.org"
         "https://nkl-sofka.cachix.org"
-        # umbriel + its portal, built and pushed by .github/workflows/check.yml.
-        "https://agrshv.cachix.org"
       ];
       extra-trusted-public-keys = [
         "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
         "nkl-sofka.cachix.org-1:hLg9frFNJynrxe7SSBb/p6pbawlpZmG10bw+wLsTufw="
-        "agrshv.cachix.org-1:XiYuLBe6RL8hAgYB8Yi9/7dxk+OJMmOGTs2CGgJrsQQ="
       ];
     };
     registry.nixpkgs-unstable.flake = inputs.nixpkgs-unstable;
@@ -95,35 +87,10 @@
   # NetworkManager picks resolved up automatically.
   services.resolved.enable = true;
 
-  # The NixOS module registers the session and the wlr/gtk portals; the user
-  # config lives in programs/mango.nix (home-manager). From unstable: noctalia's
-  # mango template needs >= 0.18, and 26.05 ships 0.12.
-  programs.mangowc = {
-    enable = true;
-    package = pkgs-unstable.mangowc;
-  };
-  # Session + portal come from the flake's NixOS module (registers with
-  # noctalia-greeter via displayManager.sessionPackages); the user config
-  # lives in programs/umbriel.nix (home-manager).
-  programs.umbriel.enable = true;
-  # Session + xdg-desktop-portal-hyprland; the user config lives in
-  # programs/hyprland.nix (home-manager). From unstable: that config follows
-  # the current Lua API (0.57), and 26.05 ships 0.55.
-  programs.hyprland = {
-    enable = true;
-    # Run the compositor as a systemd user unit (wayland-wm@hyprland.desktop)
-    # instead of in the logind session scope, with apps in their own scopes
-    # (programs/hyprland.nix). Without it every app shared the session scope
-    # with Hyprland, and systemd-oomd's swap kill took the whole desktop down.
-    withUWSM = true;
-    package = pkgs-unstable.hyprland;
-    portalPackage = pkgs-unstable.xdg-desktop-portal-hyprland;
-  };
-
-  xdg.portal = {
-    enable = true;
-    extraPortals = [ pkgs.xdg-desktop-portal-wlr ];
-  };
+  # Session (niri-session, the compositor as a systemd user service) and the
+  # gnome/gtk portals; the user config lives in programs/niri.nix
+  # (home-manager).
+  programs.niri.enable = true;
 
   services.displayManager.noctalia-greeter = {
     enable = true;
@@ -133,18 +100,16 @@
     # The passwordless path is appearance-only and never takes a session command.
     passwordless-sync-users = [ me.user ];
     settings = {
-      # Start on the password step for the only account, into Hyprland;
-      # umbriel and mango stay in the session list as fallbacks.
-      # By desktop file name: hyprland-uwsm.desktop, "Hyprland (uwsm-managed)".
-      session.default = "hyprland-uwsm";
+      # Start on the password step for the only account, into niri.
+      session.default = "niri";
       user.default = me.user;
       # The password is typed in us; the ru layout is session-only.
       keyboard.layout = "us";
-      # Monitor positions and modes as mango sets them (programs/mango.nix), so
+      # Monitor positions and modes as niri sets them (programs/niri.nix), so
       # there is no modeset at login and the pointer crosses edges the same
       # way. Declared here rather than left to greeter sync, which only
       # records a layout while several outputs are connected. DP-2, unplaced
-      # in mango too, is appended to the right.
+      # in niri too, is appended to the right.
       output = {
         layout = "HDMI-A-1:0,0; eDP-1:0,1440";
         refresh_rate = "DP-2:240; HDMI-A-1:100";
@@ -197,8 +162,7 @@
 
   # Backend of noctalia's screen_recorder plugin (programs/noctalia.nix). The
   # module adds the capability-wrapped gsr-kms-server that "focused" capture
-  # needs; "portal" capture goes through xdg-desktop-portal-wlr (mango's
-  # ScreenCast portal) or umbriel's own.
+  # needs; "portal" capture goes through xdg-desktop-portal-gnome from niri.
   programs.gpu-screen-recorder.enable = true;
 
   # SSH_AUTH_SOCK is Bitwarden Desktop's agent (programs/bitwarden.nix); the

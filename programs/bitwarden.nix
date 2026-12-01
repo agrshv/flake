@@ -22,7 +22,7 @@ in
 
   # Start with the session so the agent (and browser biometric unlock) are up
   # before anything needs them. Start-to-tray is an in-app setting. A unit
-  # rather than an XDG autostart entry: Hyprland doesn't start
+  # rather than an XDG autostart entry: niri doesn't start
   # xdg-desktop-autostart.target, and turning that on would also run a second
   # kdeconnectd next to its service. Quitting from the tray exits 0, so it
   # stays closed; a launcher click reaches this instance (single-instance lock).

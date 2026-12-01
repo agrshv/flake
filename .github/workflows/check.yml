@@ -1,9 +1,5 @@
-# Formatting and evaluation of every host on each push. Evaluation only
-# (--no-build) for the hosts; on master, umbriel and its portal (which have no
-# upstream binary cache) are then built and pushed to agrshv.cachix.org so the
-# laptop substitutes them instead of compiling after every lock update. Only
-# those two are pushed: the cache is public, and a full system build would
-# drag in config generated from the private `work` input.
+# Formatting and evaluation of every host on each push (--no-build: nothing
+# is built here).
 #
 # The private `work` and `jobscout` inputs are reached through
 # .github/actions/private-inputs.
@@ -29,18 +25,3 @@ jobs:
       # yamlfmt; see treefmt.nix).
       - run: nix fmt -- --ci
       - run: nix flake check --no-build --all-systems
-      - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        with:
-          name: agrshv
-          authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
-          # Push explicitly below instead of everything the job built.
-          skipPush: true
-      - name: Build and cache umbriel
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        run: |
-          # The laptop's own derivations (built against our nixpkgs-unstable),
-          # not the umbriel flake's packages, so the hashes match.
-          cfg=.#nixosConfigurations.work-laptop.config.programs.umbriel
-          nix build --no-link --print-out-paths "$cfg.package" "$cfg.portalPackage" \
-            | cachix push agrshv
