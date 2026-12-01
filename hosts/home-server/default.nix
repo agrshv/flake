@@ -22,6 +22,7 @@
     inputs.nixos-hardware.nixosModules.common-cpu-amd
     inputs.nixos-hardware.nixosModules.common-pc-ssd
 
+    ./albums-1001.nix
     ./arr.nix
     ./authelia.nix
     ./blocky.nix
