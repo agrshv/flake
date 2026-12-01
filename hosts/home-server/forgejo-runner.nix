@@ -5,9 +5,8 @@
   ...
 }:
 let
-  # TODO before deploying 26.11: `uuid` from /var/lib/gitea-runner/home/.runner
-  # on home-server (see Registration below).
-  runnerUuid = "00000000-0000-0000-0000-000000000000";
+  # From the runner's `.runner` file (see Registration below).
+  runnerUuid = "90bb17f6-1b71-4c9e-915b-579e48de6c42";
 in
 {
   # Forgejo Actions runner (forgejo-runner, the maintained `act` fork). Registers
