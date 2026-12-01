@@ -17,7 +17,6 @@
     ./amneziawg.nix
     ./xray.nix
     ./ntfy.nix
-    ./mollysocket.nix
     ./postgresql.nix
     ./restic.nix
     ./jobscout.nix
