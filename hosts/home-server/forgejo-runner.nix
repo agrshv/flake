@@ -5,8 +5,8 @@
   ...
 }:
 let
-  # From the runner's `.runner` file (see Registration below).
-  runnerUuid = "90bb17f6-1b71-4c9e-915b-579e48de6c42";
+  # The runner "home-server" created in Forgejo (see Registration below).
+  runnerUuid = "477cc1fd-d822-4e12-97e9-47866759f1e3";
 in
 {
   # Forgejo Actions runner (forgejo-runner, the maintained `act` fork). Registers
@@ -20,15 +20,15 @@ in
   # in ./nginx.nix passes because the host's own egress IP is in Kazakhstan.
   #
   # ── Registration ────────────────────────────────────────────────────────────
-  # The runner authenticates with a UUID + token pair, not a registration
-  # token (the NixOS 26.11 module doesn't register runners). The existing
-  # pair is in /var/lib/gitea-runner/home/.runner on the host, written when
-  # the old gitea-actions-runner module registered it:
+  # The runner authenticates with a UUID + token pair; the NixOS 26.11 module
+  # doesn't register runners. Site admin → Actions → Runners → "Create new
+  # runner" shows a new pair once:
   #   • `uuid` goes in runnerUuid above (not secret);
-  #   • `token` goes in sops as the bare token, without the old `TOKEN=`:
+  #   • `token` goes in sops as the bare token:
   #        sops secrets/home-server.yaml   →   forgejo-runner: token: <token>
-  # For a fresh runner, Site admin → Actions → Runners → "Create new runner"
-  # shows a new pair once.
+  # The token is 40 hex characters. Not a *registration* token (43 base64url
+  # characters, may contain `_`/`-`): the runner rejects that one with "token
+  # contains invalid characters".
   # ────────────────────────────────────────────────────────────────────────────
 
   # Named after the instance attribute below: `instances.home` produces
