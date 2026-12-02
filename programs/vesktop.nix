@@ -1,4 +1,9 @@
-{ lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # Discord's Nov 2026 rspack build changed how modules export, and Vencord
   # before 1.15.16 leaves those exports undefined: the client throws
@@ -28,6 +33,12 @@ let
       );
 in
 {
+  # Vesktop rewrites settings.json at runtime (splashTheming stores the
+  # current splash colours), replacing the symlink with a file. Without force
+  # the next switch backs it up to .hm-bak, and the one after fails because
+  # that backup already exists. Nothing in it needs keeping.
+  home.file."${config.xdg.configHome}/vesktop/settings.json".force = true;
+
   programs.vesktop = {
     enable = true;
     package = pkgs.vesktop.override { inherit vencord; };
