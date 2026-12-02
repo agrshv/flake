@@ -57,6 +57,14 @@
           name = "nixos wiki";
           disabled = false;
         }
+        # Brave cloaks result URLs against scraping since 2026-11, so every
+        # link comes out as http:///go/v1/... (searxng#6967; upstream disables
+        # it too). Only disabled: brave news/images/videos share its network,
+        # which `inactive` would break.
+        {
+          name = "brave";
+          disabled = true;
+        }
         # Onion search engines: need Tor, which this host doesn't run, so they
         # only log "can't register engine" on every start.
         {
