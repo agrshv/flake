@@ -36,7 +36,15 @@
       # Forgejo Actions (Gitea-Actions-compatible CI). The runner that actually
       # executes jobs lives in ./forgejo-runner.nix; this just turns the feature
       # on so runners can register and `.forgejo/workflows/*` files are picked up.
-      actions.ENABLED = true;
+      #
+      # A bare `uses: owner/action@ref` is fetched from GitHub, as on GitHub,
+      # rather than Forgejo's data.forgejo.org mirror, which lacks most actions
+      # (cachix/install-nix-action, …) and can trail pinned SHAs. Forgejo's own
+      # actions are still reachable by full URL (https://code.forgejo.org/…).
+      actions = {
+        ENABLED = true;
+        DEFAULT_ACTIONS_URL = "https://github.com";
+      };
       # Forgejo's default session provider is in-memory, so every service
       # restart logged everyone out. Keep sessions in PostgreSQL instead, and
       # make them last longer: OAuth logins via Authelia don't set the

@@ -95,12 +95,38 @@ in
         url = "https://git.agrshv.dev";
         uuid = runnerUuid;
       };
-      # "<label>:docker://<image>" — a job's `runs-on: <label>` runs in that image.
-      runner.labels = [
-        "ubuntu-latest:docker://node:20-bookworm"
-        "docker:docker://node:20-bookworm"
-      ];
+      runner = {
+        # "<label>:docker://<image>" — a job's `runs-on: <label>` runs in that
+        # image. `nix` runs on the host instead (below).
+        labels = [
+          "ubuntu-latest:docker://node:24-bookworm"
+          "docker:docker://node:24-bookworm"
+          "nix:host"
+        ];
+        # Two jobs at once, so a long resume build doesn't hold up a deploy.
+        capacity = 2;
+      };
     };
+    # `runs-on: nix` jobs run directly on home-server as the runner's
+    # DynamicUser, talking to the system nix-daemon: they share its store, so
+    # evaluations and builds are cached between runs instead of starting from
+    # an empty container each time. Not a real isolation step down — the
+    # runner is in the `podman` group, which is root-equivalent anyway — and
+    # only the private repos on this instance can run jobs. nix.conf's
+    # nix-path (nixpkgs=flake:nixpkgs) makes `nix-shell` use the system
+    # nixpkgs. nodejs runs JavaScript actions such as actions/checkout.
+    hostPackages = with pkgs; [
+      bash
+      coreutils
+      curl
+      findutils
+      gawk
+      git
+      gnugrep
+      gnused
+      config.nix.package # the client matching the daemon
+      nodejs
+    ];
     secrets.server.connections.default.token_url = config.sops.secrets."forgejo-runner/token".path;
   };
 }
