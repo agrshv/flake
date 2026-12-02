@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, pkgs, ... }:
 let
   # Installed and kept up to date from addons.mozilla.org by policy, so they
   # are present on a fresh profile without NUR; not pinned by the lockfile.
@@ -133,7 +133,12 @@ in
                 ];
               }
             ];
-            icon = "https://search.agrshv.dev/favicon.ico";
+            # A local file: Firefox stores a remote icon URL but never fetches
+            # it, so the engine had no icon. Copied out of the source tree so
+            # only the svg ends up in the profile's closure.
+            icon = "${pkgs.runCommand "searxng-favicon.svg" { } ''
+              cp ${pkgs.searxng.src}/searx/static/themes/simple/img/favicon.svg $out
+            ''}";
             definedAliases = [ "@s" ];
           };
           google.metaData.hidden = true;
