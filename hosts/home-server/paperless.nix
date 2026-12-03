@@ -14,7 +14,14 @@
     configureNginx = true;
     exporter.enable = true;
     settings = {
-      PAPERLESS_OCR_LANGUAGE = "rus+kaz";
+      # eng: passports, visas and receipts carry Latin text (names, MRZ, brands).
+      # The module also builds Tesseract with exactly these languages.
+      PAPERLESS_OCR_LANGUAGE = "rus+kaz+eng";
+      # Phone photos and screenshots often carry no DPI, so Tesseract guesses
+      # and OCR comes out as noise. Only applies to images without DPI info.
+      # (PAPERLESS_OCR_CLEAN is left off: nixpkgs doesn't ship unpaper on
+      # paperless' PATH, and deskew/rotate are already on by default.)
+      PAPERLESS_OCR_IMAGE_DPI = 300;
       PAPERLESS_FILENAME_FORMAT = "{{ created_year }}/{{ correspondent }}/{{ created }}_{{ title }}_{{ doc_pk }}";
       PAPERLESS_FILENAME_FORMAT_REMOVE_NONE = true;
     };
