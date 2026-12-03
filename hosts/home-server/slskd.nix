@@ -71,7 +71,7 @@ in
       # the nginx vhost below instead (see authelia.nix). The post-download hook
       # and any other localhost callers hit 127.0.0.1:5030 directly, unaffected.
       web.authentication.disabled = true;
-      integration.scripts.wrtag = {
+      integrations.scripts.wrtag = {
         on = [ "DownloadDirectoryComplete" ];
         run.executable = lib.getExe wrtag-hook;
       };
