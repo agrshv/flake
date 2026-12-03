@@ -41,7 +41,13 @@ in
   # the `podman` group. Rootful is fine — this is a headless single-user box.
   virtualisation.podman = {
     enable = true;
-    autoPrune.enable = true;
+    # Weekly. `--all` also drops tagged images no container uses: plain
+    # prune only takes untagged ones, so images of removed services stayed
+    # (15 GB by 2026-12). Job images are pulled again on the next run.
+    autoPrune = {
+      enable = true;
+      flags = [ "--all" ];
+    };
     defaultNetwork.settings.dns_enabled = true;
     # podman 5.8.7/5.8.8 (buildah 1.43.4) refuse archive copies through an
     # absolute symlink, and Debian images ship /var/run -> /run, where the
@@ -78,6 +84,12 @@ in
   # until Forgejo was up. Forgejo is Type=notify, so ordering after it waits
   # until it is actually serving.
   systemd.services.forgejo-runner-home = {
+    # The module only lifts noexec for the symlinked path; host jobs run
+    # scripts from host.workdir_parent below, under the resolved one.
+    serviceConfig.ExecPaths = [ "/var/lib/private/forgejo-runner/home" ];
+    # nix.nixPath reaches login sessions as $NIX_PATH, not nix.conf, so
+    # without this `import <nixpkgs>` (shell.nix) fails in host jobs.
+    environment.NIX_PATH = lib.concatStringsSep ":" config.nix.nixPath;
     after = [
       "forgejo.service"
       "nginx.service"
@@ -106,15 +118,22 @@ in
         # Two jobs at once, so a long resume build doesn't hold up a deploy.
         capacity = 2;
       };
+      # Host jobs' workspaces, by their real path. DynamicUser makes
+      # /var/lib/forgejo-runner a symlink into /var/lib/private, and git sees
+      # the repo at the resolved path, so the includeIf.gitdir rule through
+      # which actions/checkout v6+ passes its credentials (written with the
+      # symlinked $HOME/.cache/act default) never matched: "could not read
+      # Username for 'https://git.agrshv.dev'".
+      host.workdir_parent = "/var/lib/private/forgejo-runner/home/.cache/act";
     };
     # `runs-on: nix` jobs run directly on home-server as the runner's
     # DynamicUser, talking to the system nix-daemon: they share its store, so
     # evaluations and builds are cached between runs instead of starting from
     # an empty container each time. Not a real isolation step down — the
     # runner is in the `podman` group, which is root-equivalent anyway — and
-    # only the private repos on this instance can run jobs. nix.conf's
-    # nix-path (nixpkgs=flake:nixpkgs) makes `nix-shell` use the system
-    # nixpkgs. nodejs runs JavaScript actions such as actions/checkout.
+    # only the private repos on this instance can run jobs. NIX_PATH (set on
+    # the service above) makes `nix-shell` use the system nixpkgs. nodejs
+    # runs JavaScript actions such as actions/checkout.
     hostPackages = with pkgs; [
       bash
       coreutils
