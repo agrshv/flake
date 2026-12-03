@@ -118,6 +118,26 @@ in
           ];
           token_endpoint_auth_method = "client_secret_basic";
         }
+        {
+          # ./paperless.nix — the plaintext secret is in its `paperless/env`
+          # sops secret (PAPERLESS_SOCIALACCOUNT_PROVIDERS).
+          client_id = "paperless";
+          client_name = "Paperless";
+          client_secret = "$pbkdf2-sha512$310000$rjFqfKx9a/CWX/nQLDsHvA$S6CPbYtQLa4ZeGYfhIAWuvUvuZ3l60Gwm2khgQvvozh9QCKq.2JonueFo7TWmB4vDrygpw34JzAln4pv5ND82g";
+          public = false;
+          authorization_policy = "two_factor";
+          require_pkce = true;
+          pkce_challenge_method = "S256";
+          # "authelia" is the provider_id in PAPERLESS_SOCIALACCOUNT_PROVIDERS.
+          redirect_uris = [ "https://docs.agrshv.dev/accounts/oidc/authelia/login/callback/" ];
+          scopes = [
+            "openid"
+            "email"
+            "profile"
+            "groups"
+          ];
+          token_endpoint_auth_method = "client_secret_basic";
+        }
       ];
 
       access_control = {
