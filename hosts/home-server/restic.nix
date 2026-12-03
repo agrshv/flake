@@ -48,7 +48,7 @@ in
     environmentFile = config.sops.secrets."restic/env".path;
 
     # NOTE: restic does not follow symlinks. Services with DynamicUser=true
-    # (gitea-runner, prowlarr, seerr) expose /var/lib/<name> only as a symlink
+    # (forgejo-runner, prowlarr, seerr) expose /var/lib/<name> only as a symlink
     # into /var/lib/private/<name> — always list the real path, or the snapshot
     # contains a 0-byte link and nothing else.
     paths = [
@@ -77,7 +77,8 @@ in
       # Secrets / identity that can't be regenerated
       "/var/lib/authelia-main" # storage-encryption-key, jwt/session secrets, OIDC key, users.yml
       "/var/lib/bulwark" # admin config + password hash from the setup wizard
-      "/var/lib/private/gitea-runner" # registration token + .runner identity
+      # Runner state; its uuid is in ./forgejo-runner.nix and its token in sops.
+      "/var/lib/private/forgejo-runner"
       "/root" # anything left out-of-band; service creds now live in sops
       "/etc/ssh" # host keys — Forgejo clone URLs pin them AND sops decrypts with them
       "/var/lib/nixos" # uid/gid maps — restored files must land on the same numeric ids
@@ -103,7 +104,7 @@ in
       "/var/lib/private/seerr/logs"
       "/var/lib/bazarr/log"
       "/var/lib/vaultwarden/icon_cache"
-      "/var/lib/private/gitea-runner/home-server/.cache"
+      "/var/lib/private/forgejo-runner/home/.cache" # job workspaces, fetched actions
       "/root/.cache"
     ];
 
@@ -125,6 +126,10 @@ in
       "--keep-daily 7"
       "--keep-weekly 5"
       "--keep-monthly 12"
+      # One-off snapshots of data taken off the box, kept until deleted by
+      # hand (`restic-home-server forget <id>`). So far: /var/lib/romm, the
+      # ROMs and saves left when RomM was removed (2026-12).
+      "--keep-tag archive"
     ];
 
     # Verify the repository after each backup (a non-empty checkOpts flips the
