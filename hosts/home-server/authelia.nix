@@ -138,6 +138,44 @@ in
           ];
           token_endpoint_auth_method = "client_secret_basic";
         }
+        {
+          # ./miniflux.nix — plaintext secret in sops `miniflux/oidc-secret`.
+          client_id = "miniflux";
+          client_name = "Miniflux";
+          client_secret = "$pbkdf2-sha512$310000$02Zi50U7.EZj7QUQhvMYUQ$vSGOFM34OI0WEt/9LZko3m628cpn38z9xIbBPWf/D0s9mmri6EPiLgX3svZYIuwYzDNxzH9YzfAMa4bpDX.y/w";
+          public = false;
+          authorization_policy = "two_factor";
+          require_pkce = true;
+          pkce_challenge_method = "S256";
+          redirect_uris = [ "https://news.agrshv.dev/oauth2/oidc/callback" ];
+          scopes = [
+            "openid"
+            "email"
+            "profile"
+          ];
+          token_endpoint_auth_method = "client_secret_basic";
+        }
+        {
+          # ./immich.nix — plaintext secret in sops `immich/oidc-secret`.
+          client_id = "immich";
+          client_name = "Immich";
+          client_secret = "$pbkdf2-sha512$310000$T9rj/bBHUWtT3hCBZaXJ7A$.9nNAnEVRT/kIX90uciOGsyyHztWJeT4nqg0oW/AEckKcV2cALzb5GWfaTnvh5WIHZhoC6vdayoXmYPdbFV8gw";
+          public = false;
+          authorization_policy = "two_factor";
+          redirect_uris = [
+            "https://immich.agrshv.dev/auth/login"
+            "https://immich.agrshv.dev/user-settings"
+            # The mobile app's own callback scheme.
+            "app.immich:///oauth-callback"
+          ];
+          scopes = [
+            "openid"
+            "email"
+            "profile"
+          ];
+          # Immich's OIDC client posts the secret in the body.
+          token_endpoint_auth_method = "client_secret_post";
+        }
       ];
 
       access_control = {

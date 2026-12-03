@@ -2,6 +2,7 @@
   config,
   pkgs,
   lib,
+  authelia,
   ...
 }:
 let
@@ -207,10 +208,16 @@ in
             client_max_body_size 100m;
           '';
         };
+        # SearXNG has no login of its own, so Authelia forward-auth gates it
+        # (tick "remember me" once and it stays out of the way for a month).
         "search.agrshv.dev" = {
           forceSSL = true;
           useACMEHost = "agrshv.dev";
-          locations."/".proxyPass = "http://127.0.0.1:8888";
+          locations."/internal/authelia/authz" = authelia.authzLocation;
+          locations."/" = {
+            proxyPass = "http://127.0.0.1:8888";
+            extraConfig = authelia.guard;
+          };
         };
         # The apex used to serve the Homepage dashboard. Kept as an explicit
         # vhost that answers nothing: the catch-all default server only listens
