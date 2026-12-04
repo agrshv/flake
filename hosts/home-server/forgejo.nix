@@ -1,3 +1,4 @@
+{ pkgs, ... }:
 {
   # Self-hosted git forge (Gitea fork). Single-user instance reachable at
   # git.agrshv.dev over HTTPS, with git-over-SSH on the host's OpenSSH (port
@@ -7,6 +8,13 @@
   # `forgejo@git.agrshv.dev:owner/repo.git`.
   services.forgejo = {
     enable = true;
+
+    # The current stable release, not the module's default forgejo-lts. Each
+    # stable is supported for ~3 months and nixpkgs moves to the next major
+    # (18 in Jan 2027) in a regular `nix flake update`, so read Forgejo's
+    # release notes when this jumps a major. Database migrations are one-way:
+    # going back means restoring the restic snapshot (pg dump + /var/lib/forgejo).
+    package = pkgs.forgejo;
 
     # Use the local PostgreSQL that's already running. createDatabase (default
     # true) provisions the `forgejo` role + db and authenticates over the unix
