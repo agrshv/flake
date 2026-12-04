@@ -32,10 +32,6 @@
       # Keep the blank lines that separate commented blocks.
       settings.formatter.retain_line_breaks_single = true;
     };
-    # Python: ruff's formatter plus its default lints (fixed in place where
-    # ruff can). Python inlined in Nix strings is out of its reach.
-    ruff-format.enable = true;
-    ruff-check.enable = true;
   };
 
   settings = {
