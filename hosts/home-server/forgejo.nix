@@ -1,5 +1,8 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 {
+  # Password of the `git@agrshv.dev` Stalwart account Forgejo sends mail as.
+  sops.secrets."forgejo/smtp-password".restartUnits = [ "forgejo.service" ];
+
   # Self-hosted git forge (Gitea fork). Single-user instance reachable at
   # git.agrshv.dev over HTTPS, with git-over-SSH on the host's OpenSSH (port
   # 22). Forgejo runs as the `forgejo` user (login shell enabled by the module)
@@ -86,7 +89,22 @@
         USERNAME = "preferred_username";
         UPDATE_AVATAR = true;
       };
+      # Mail through Stalwart on drake (hosts/drake/stalwart.nix) over implicit
+      # TLS. Sends issue/PR notifications and, for workflows that set
+      # `enable-email-notifications: true`, failed Actions jobs: to whoever
+      # triggered the run, or the repo owner for scheduled runs. The `git`
+      # account lives in Stalwart's own database (web admin), not in Nix; its
+      # password is the sops secret below.
+      mailer = {
+        ENABLED = true;
+        PROTOCOL = "smtps";
+        SMTP_ADDR = "mail.agrshv.dev";
+        SMTP_PORT = 465;
+        USER = "git@agrshv.dev";
+        FROM = "Forgejo <git@agrshv.dev>";
+      };
     };
+    secrets.mailer.PASSWD = config.sops.secrets."forgejo/smtp-password".path;
   };
 
   services.nginx.virtualHosts."git.agrshv.dev" = {

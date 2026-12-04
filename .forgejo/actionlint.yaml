@@ -4,3 +4,8 @@ self-hosted-runner:
   labels:
     - nix
     - docker
+# Forgejo-only workflow keys actionlint doesn't know.
+paths:
+  .forgejo/workflows/*.yml:
+    ignore:
+      - 'unexpected key "enable-email-notifications" for "workflow" section'

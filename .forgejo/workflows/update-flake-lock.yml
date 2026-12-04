@@ -3,6 +3,9 @@
 # don't trigger other workflows, so check.yml would never run on it: the same
 # fmt + eval runs here before the branch is pushed.
 name: update-flake-lock
+# Email the person who triggered a failed run (the repo owner for scheduled
+# runs); see the mailer in hosts/home-server/forgejo.nix.
+enable-email-notifications: true
 
 on:
   schedule:

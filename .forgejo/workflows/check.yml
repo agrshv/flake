@@ -3,6 +3,9 @@
 # label, hosts/home-server/forgejo-runner.nix), which shares the system store,
 # so fetched inputs and evaluations are cached between runs.
 name: check
+# Email the person who triggered a failed run (the repo owner for scheduled
+# runs); see the mailer in hosts/home-server/forgejo.nix.
+enable-email-notifications: true
 
 on:
   push:
