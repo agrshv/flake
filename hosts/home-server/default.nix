@@ -42,6 +42,7 @@
     ./postgresql.nix
     ./qbittorrent.nix
     ./redis.nix
+    ./renovate.nix
     ./restic.nix
     ./searx.nix
     ./seerr.nix
