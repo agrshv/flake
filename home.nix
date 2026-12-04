@@ -79,7 +79,8 @@
       pkgs-unstable.telegram-desktop
       teams-for-linux
       dig
-      gh
+      gh # upstream contributions on GitHub only
+      tea # the home Forgejo (git.agrshv.dev): PRs, issues, CI logs, `tea api`
       ouch
       btop
       wl-clipboard
