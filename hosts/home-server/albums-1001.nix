@@ -1,10 +1,13 @@
 { config, pkgs, ... }:
 let
   # Picks Soulseek folders for an album out of slskd's search responses.
-  # Inputs: $album (title from 1001 Albums), $n (Deezer track count, 0 when
-  # unknown), $tried (peers whose download of it already failed, skipped).
+  # Inputs: $album and $artist (from 1001 Albums), $n (Deezer track count, 0
+  # when unknown), $tried (peers whose download of it already failed, skipped).
   # A folder qualifies when its name (or its parent's) contains the
-  # album title, its audio is all FLAC (lossy or mixed folders are skipped;
+  # album title (when the title is part of the artist's name, as in
+  # Bluesbreakers by John Mayall & The Bluesbreakers, the title has to appear
+  # outside one mention of that name, or every folder named after the band
+  # would match, compilations included), its audio is all FLAC (lossy or mixed folders are skipped;
   # an album without a FLAC source is left to pick by hand) and it has
   # the expected track count (up to 2x for deluxe editions). Disc subfolders
   # of a multi-disc rip (CD 2, Disc 1, Digital Media 02) are skipped even when
@@ -16,11 +19,15 @@ let
   # three candidates, best first: exact track count, 16-bit over hi-res, a
   # free upload slot, then the shortest queue and fastest peer.
   pickJq = pkgs.writeText "albums-1001-pick.jq" ''
-    def norm: ascii_downcase | gsub("[^\\p{L}\\p{N}]"; "");
+    def norm: ascii_downcase | gsub("&"; "and") | gsub("[^\\p{L}\\p{N}]"; "");
     def ext: (.filename | ascii_downcase | capture("\\.(?<e>[a-z0-9]+)$").e) // "";
     def dir: .filename | sub("\\\\[^\\\\]*$"; "");
+    # drop_once(s): the input with its first occurrence of s removed.
+    def drop_once($s): index($s) as $i | if $i == null then . else .[:$i] + .[$i + ($s | length):] end;
 
     ($album | norm) as $want
+    | ($artist | norm) as $by
+    | ($by != $want and ($by | contains($want))) as $inside
     | [ .[] as $r
         | select($tried | index($r.username) | not)
         | $r.files
@@ -28,7 +35,7 @@ let
         | group_by(dir)
         | .[]
         | (.[0] | dir) as $dir
-        | select($dir | split("\\") | .[-2:] | join(" ") | norm | contains($want))
+        | select($dir | split("\\") | .[-2:] | join(" ") | norm | (if $inside then drop_once($by) else . end) | contains($want))
         | select($dir | split("\\") | .[-1] | test("^\\W*(cd|dis[ck]|digital media|vinyl)\\W*\\d+\\W*$"; "i") | not)
         | select((map(.size) | unique | length) == length)
         | select($dir | split("\\") | .[-2:] | join(" ") | test("\\b(19|20)\\d\\d[-.]\\d\\d[-.]\\d\\d\\b|\\b(sbd|aud|bootleg)\\b"; "i") | not)
@@ -262,7 +269,7 @@ let
         local candidates pick summary
         candidates=$(
           curl -fsS -m 120 "$slskd/searches/$id/responses" |
-            jq -c --arg album "$name" --argjson n "$tracks" --argjson tried "$tried" -f ${pickJq}
+            jq -c --arg album "$name" --arg artist "$artist" --argjson n "$tracks" --argjson tried "$tried" -f ${pickJq}
         )
 
         # Peers go offline or refuse; fall through to the next candidate.
