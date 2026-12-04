@@ -28,9 +28,18 @@ jobs:
       - run: nix flake check --no-build --all-systems
       - name: Open or refresh the PR
         env:
-          TOKEN: ${{ github.token }}
+          # The job token can push the branch, but not open the PR: the pulls
+          # API checks Forgejo's built-in Actions user, which can't read a
+          # private repo, and answers 404 (Forgejo 17, pull.go
+          # parseCompareInfo). PR_TOKEN is a personal access token with only
+          # write:repository, limited to agrshv/flake.
+          TOKEN: ${{ secrets.PR_TOKEN }}
           API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
         run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::PR_TOKEN is empty"
+            exit 1
+          fi
           if git diff --quiet flake.lock; then
             echo "flake.lock unchanged"
             exit 0
