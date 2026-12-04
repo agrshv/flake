@@ -9,7 +9,13 @@ let
   agentSock = "${config.home.homeDirectory}/.bitwarden-ssh-agent.sock";
 in
 {
-  home.packages = [ pkgs.bitwarden-desktop ];
+  # bitwarden-cli (`bw`) alongside the app: noctalia's bitwarden plugin
+  # (programs/noctalia.nix) searches the vault through `bw serve`. Its login
+  # is CLI state (~/.config/Bitwarden CLI), done once from `/bw` → Log in.
+  home.packages = [
+    pkgs.bitwarden-desktop
+    pkgs.bitwarden-cli
+  ];
 
   # Bitwarden Desktop is the SSH agent: keys live in the vault and each use is
   # approved in the app (Settings → Enable SSH agent). Point the whole session at
