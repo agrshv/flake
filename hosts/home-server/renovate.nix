@@ -33,7 +33,10 @@ in
   #    → renovate: github-token: <token>
   # 4. SSH key for the private git+ssh inputs (`work`, `jobscout`):
   #      ssh-keygen -t ed25519 -N '' -C renovate -f renovate
-  #    public half → the renovate user's SSH keys in Forgejo;
+  #    public half → the renovate user's SSH keys. The admin UI can't add keys
+  #    to another user and the bot can't sign in, so use the admin API:
+  #      jq -n --arg k "$(cat renovate.pub)" '{title: "renovate", key: $k}' |
+  #        tea api --login git.agrshv.dev -X POST /admin/users/renovate/keys -d @-
   #    private half → renovate: ssh-key: |  (the whole file, as a block)
   # ──────────────────────────────────────────────────────────────────────────
   sops.secrets = {
