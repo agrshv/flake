@@ -22,6 +22,6 @@ jobs:
           work-deploy-key: ${{ secrets.WORK_DEPLOY_KEY }}
           jobscout-deploy-key: ${{ secrets.JOBSCOUT_DEPLOY_KEY }}
       # Formatting and lints (nixfmt, deadnix, statix, stylua, actionlint,
-      # yamlfmt; see treefmt.nix).
+      # yamlfmt, ruff; see treefmt.nix).
       - run: nix fmt -- --ci
       - run: nix flake check --no-build --all-systems
