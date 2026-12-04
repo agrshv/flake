@@ -62,10 +62,10 @@
     # keyed to upstream's own nixpkgs, so following ours forces a local build.
     sofka.url = "github:nklmilojevic/sofka";
     # Private work-specific modules (VPN profiles, work SSH/git identity, cloud
-    # CLIs and their sops secrets). Fetched over SSH from a private GitHub repo;
-    # if you are reusing this flake, drop this input and the two
+    # CLIs and their sops secrets). Fetched over SSH from a private repo on the
+    # home Forgejo; if you are reusing this flake, drop this input and the two
     # `inputs.work.*Modules.default` lines in mkWorkstation below.
-    work.url = "git+ssh://git@github.com/agrshv/flake-work.git";
+    work.url = "git+ssh://forgejo@git.agrshv.dev/agrshv/flake-work.git";
     # Nightly job-ad scout for drake; private repo on the home Forgejo,
     # fetched over SSH with the same key you clone with.
     jobscout = {

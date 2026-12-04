@@ -416,11 +416,11 @@
         "rev": "e0ad2ca2ac41a88ef4966f903ec1cdcb96ff32ee",
         "revCount": 19,
         "type": "git",
-        "url": "ssh://git@github.com/agrshv/flake-work.git"
+        "url": "ssh://forgejo@git.agrshv.dev/agrshv/flake-work.git"
       },
       "original": {
         "type": "git",
-        "url": "ssh://git@github.com/agrshv/flake-work.git"
+        "url": "ssh://forgejo@git.agrshv.dev/agrshv/flake-work.git"
       }
     }
   },

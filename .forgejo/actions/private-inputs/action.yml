@@ -1,0 +1,34 @@
+# SSH access to the private flake inputs (`work`, `jobscout`), shared by every
+# workflow that evaluates the flake. One read-only key, registered as a deploy
+# key on both agrshv/flake-work and agrshv/jobscout in Forgejo; its private
+# half is this repo's INPUTS_SSH_KEY Actions secret. Nix fetches git+ssh
+# inputs with the git CLI, which honours GIT_SSH_COMMAND for the rest of the
+# job. Remove the key again with the cleanup step in each workflow.
+name: Private flake inputs
+description: SSH key and pinned host key for the private git+ssh inputs
+inputs:
+  ssh-key:
+    description: Private half of the read-only deploy key (INPUTS_SSH_KEY)
+    required: true
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        SSH_KEY: ${{ inputs.ssh-key }}
+      run: |
+        if [ -z "$SSH_KEY" ]; then
+          echo "::error::INPUTS_SSH_KEY is empty"
+          exit 1
+        fi
+        dir=$(mktemp -d)
+        (umask 077 && printf '%s\n' "$SSH_KEY" > "$dir/key")
+        # home-server's own host key (jobs run on it; ./hosts/home-server).
+        # Pinned rather than scanned on each run: a mismatch means the host
+        # keys changed, so re-pin from `ssh-keyscan -t ed25519 git.agrshv.dev`.
+        echo 'git.agrshv.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGEI3gbA7+yY1wMfK596ioH2gFR63XUKPCK7/p9MmZ73' \
+          > "$dir/known_hosts"
+        {
+          echo "CI_SSH_DIR=$dir"
+          echo "GIT_SSH_COMMAND=ssh -i $dir/key -o IdentitiesOnly=yes -o UserKnownHostsFile=$dir/known_hosts"
+        } >> "$GITHUB_ENV"
