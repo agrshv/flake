@@ -2,7 +2,8 @@
 let
   # Picks Soulseek folders for an album out of slskd's search responses.
   # Inputs: $album (title from 1001 Albums), $n (Deezer track count, 0 when
-  # unknown). A folder qualifies when its name (or its parent's) contains the
+  # unknown), $tried (peers whose download of it already failed, skipped).
+  # A folder qualifies when its name (or its parent's) contains the
   # album title, it is a single format (FLAC, or MP3 at 256k+/VBR) and it has
   # the expected track count (up to 2x for deluxe editions). Multi-disc rips
   # split into CD1/CD2 subfolders fall short of the count and are skipped on
@@ -16,6 +17,7 @@ let
 
     ($album | norm) as $want
     | [ .[] as $r
+        | select($tried | index($r.username) | not)
         | $r.files
         | map(. + {ext: ext} | select(.ext == "flac" or .ext == "mp3"))
         | group_by(dir)
@@ -50,11 +52,21 @@ let
   # there yet is searched on Soulseek and the best folder queued in slskd.
   # slskd's DownloadDirectoryComplete hook then hands it to wrtag (see
   # slskd.nix / wrtag.nix), so it lands in the library like any manual
-  # download. Each album is handled once (state in $STATE_DIRECTORY/seen); one
-  # that errors out is not recorded, so the next run retries it and ntfy-alerts
+  # download.
+  #
+  # State lives in $STATE_DIRECTORY. `seen` lists albums that are finished
+  # with: in the library, or given up on (no source; a push says to pick one
+  # by hand). A queued download is only `pending` (pending.json: when, from
+  # whom, which folder) until it shows up in the library. Each run checks it
+  # against slskd: a transfer that failed, or one still missing from the
+  # library after $grace, is searched again without the peers that already
+  # failed, up to $max_tries peers. An album that errors out (slskd down, API
+  # unreachable) is not recorded, so the next run retries it and ntfy-alerts
   # reports the failure. Modes:
-  #   today     (default, the timer) today's album, with a push to ntfy "albums"
-  #   backfill  every album in the history not rated yet, one summary push
+  #   today     (default, the timer) today's album with its own push to ntfy
+  #             "albums", plus every unrated album from the history, pushed
+  #             as one summary when anything about them changed
+  #   backfill  the same, but always pushes the summary
   #   album <json> <notify|quiet>   one album; used by the other two
   albums-1001 = pkgs.writeShellApplication {
     name = "albums-1001";
@@ -75,7 +87,13 @@ let
       ntfy=https://ntfy.agrshv.dev:2443/albums
       page="https://1001albumsgenerator.com/$ALBUMS_PROJECT"
       seen="$STATE_DIRECTORY/seen"
+      pending="$STATE_DIRECTORY/pending.json"
+      grace=$((12 * 3600))
+      max_tries=3
       touch "$seen"
+      if [ ! -s "$pending" ]; then
+        echo '{}' >"$pending"
+      fi
 
       # post <title> <message> <tags> <cover url or ""> [extra curl args...]
       post() {
@@ -88,11 +106,37 @@ let
         curl -fsS -m 15 --retry 3 "''${args[@]}" "$@" -d "$msg" "$ntfy" >/dev/null
       }
 
+      # pending_set <uuid> <entry json, or "" to drop it>
+      pending_set() {
+        local tmp
+        tmp=$(mktemp "$STATE_DIRECTORY/pending.XXXXXX")
+        if [ -n "$2" ]; then
+          jq --arg u "$1" --argjson e "$2" '.[$u] = $e' "$pending" >"$tmp"
+        else
+          jq --arg u "$1" 'del(.[$u])' "$pending" >"$tmp"
+        fi
+        mv "$tmp" "$pending"
+      }
+
+      # transfer_state <user> <folder>: active (still transferring), failed
+      # (a file was rejected, errored, aborted, ...), downloaded, or gone (no
+      # longer in slskd's transfer list).
+      transfer_state() {
+        local transfers
+        transfers=$(curl -fsS -m 30 "$slskd/transfers/downloads/$(jq -rn --arg u "$1" '$u | @uri')") || transfers='{}'
+        jq -r --arg dir "$2" '
+          [.directories[]? | select(.directory == $dir) | .files[].state] as $s
+          | if $s == [] then "gone"
+            elif any($s[]; startswith("Completed") | not) then "active"
+            elif all($s[]; . == "Completed, Succeeded") then "downloaded"
+            else "failed" end' <<<"$transfers"
+      }
+
       # handle <album json> <notify|quiet>. Its last line of output is
-      # "result: seen|in-library|queued|no-source".
+      # "result: seen|pending|in-library|queued|no-source|unfiled".
       handle() {
         local album=$1 mode=$2
-        local uuid artist name year deezer cover title
+        local uuid artist name year deezer cover title entry
         uuid=$(jq -r .uuid <<<"$album")
         if grep -qxF "$uuid" "$seen"; then
           echo "result: seen"
@@ -107,16 +151,25 @@ let
         title="$artist – $name''${year:+ ($year)}"
         echo "album: $title"
 
-        # done_ <result> <push message> <tags> [extra curl args...]
-        done_() {
-          local result=$1
-          shift
+        # notify <push message> <tags> [extra curl args...]
+        notify() {
           if [ "$mode" = notify ]; then
             post "$title" "$1" "$2" "$cover" "''${@:3}"
           fi
+        }
+
+        # done_ <result> <push message> <tags> [extra curl args...]: finished
+        # with this album for good.
+        done_() {
+          local result=$1
+          shift
+          notify "$@"
           echo "$uuid" >>"$seen"
+          pending_set "$uuid" ""
           echo "result: $result"
         }
+
+        entry=$(jq -c --arg u "$uuid" '.[$u] // empty' "$pending")
 
         # Library layout is <Artist>/(<Year>) <Title>[ (<disambiguation>)]
         # (WRTAG_PATH_FORMAT). Compare loosely: case, punctuation and a leading
@@ -133,8 +186,49 @@ let
                   and (.[1] | sub("^\\(\\d{4}\\) "; "") | norm | startswith($b)))'
         )
         if [ "$in_library" = true ]; then
-          done_ in-library "Already in your library, ready on Navidrome." cd
+          if [ -n "$entry" ]; then
+            done_ in-library "Downloaded and filed, ready on Navidrome." cd
+          else
+            done_ in-library "Already in your library, ready on Navidrome." cd
+          fi
           return 0
+        fi
+
+        # Queued earlier but not in the library yet: wait for it, or search
+        # again when the download failed or never arrived.
+        local tried='[]'
+        if [ -n "$entry" ]; then
+          local user dir age state
+          user=$(jq -r .user <<<"$entry")
+          dir=$(jq -r .dir <<<"$entry")
+          age=$(($(date +%s) - $(jq .since <<<"$entry")))
+          state=$(transfer_state "$user" "$dir")
+          echo "pending: $state, queued from $user $((age / 3600))h ago"
+          case "$state" in
+          active)
+            echo "result: pending"
+            return 0
+            ;;
+          downloaded | gone)
+            if [ "$age" -lt "$grace" ]; then
+              echo "result: pending"
+              return 0
+            fi
+            if [ "$state" = downloaded ]; then
+              done_ unfiled "Downloaded, but wrtag has not filed it into the library; check it there." warning \
+                -H "Actions: view, Open wrtag, https://wrtag.agrshv.dev"
+              return 0
+            fi
+            ;;
+          esac
+          tried=$(jq -c .tried <<<"$entry")
+          if [ "$(jq length <<<"$tried")" -ge "$max_tries" ]; then
+            echo "$max_tries downloads failed, giving up"
+            done_ no-source "$max_tries downloads from Soulseek failed; pick one by hand." warning \
+              -H "Actions: view, Open slskd, https://slskd.agrshv.dev/searches"
+            return 0
+          fi
+          echo "searching again, skipping $(jq -r 'join(", ")' <<<"$tried")"
         fi
 
         # Expected track count from Deezer's public API, 0 when unknown (the
@@ -160,10 +254,10 @@ let
           fi
         done
 
-        local candidates pick user summary
+        local candidates pick summary
         candidates=$(
           curl -fsS -m 120 "$slskd/searches/$id/responses" |
-            jq -c --arg album "$name" --argjson n "$tracks" -f ${pickJq}
+            jq -c --arg album "$name" --argjson n "$tracks" --argjson tried "$tried" -f ${pickJq}
         )
 
         # Peers go offline or refuse; fall through to the next candidate.
@@ -175,7 +269,12 @@ let
               "$slskd/transfers/downloads/$(jq -rn --arg u "$user" '$u | @uri')" >/dev/null; then
             summary=$(jq -r '"\(.count) \(.format) tracks from \(.username)"' <<<"$pick")
             echo "queued: $summary ($(jq -r .dir <<<"$pick"))"
-            done_ queued "Downloading $summary. wrtag files it into the library when it finishes." arrow_down
+            pending_set "$uuid" "$(
+              jq -c --argjson now "$(date +%s)" --argjson tried "$tried" \
+                '{since: $now, user: .username, dir, tried: ($tried + [.username])}' <<<"$pick"
+            )"
+            notify "Downloading $summary. wrtag files it into the library when it finishes." arrow_down
+            echo "result: queued"
             return 0
           fi
           echo "enqueue from $user failed, trying the next candidate" >&2
@@ -196,63 +295,79 @@ let
         flock 9
       }
 
-      case "''${1:-today}" in
-      album)
-        handle "$2" "$3"
-        ;;
-
-      today)
-        lock
+      # sweep <today|backfill>: today's album (pushed on its own) and every
+      # unrated album from the history (one summary push).
+      sweep() {
+        local kind=$1 project current albums a uuid mode label out
         project=$(fetch_project)
-        album=$(jq -c '.currentAlbum // empty' <<<"$project")
-        if [ -z "$album" ]; then
-          echo "no current album"
-          exit 0
-        fi
-        handle "$album" notify
-        ;;
+        current=$(jq -r '.currentAlbum.uuid // ""' <<<"$project")
+        mapfile -t albums < <(jq -c '
+          [.currentAlbum // empty] + [.history[] | select(.rating == null) | .album]
+          | reduce .[] as $a ([]; if any(.[]; .uuid == $a.uuid) then . else . + [$a] end)
+          | .[]' <<<"$project")
 
-      backfill)
-        lock
-        project=$(fetch_project)
-        mapfile -t albums < <(jq -c '.history[] | select(.rating == null) | .album' <<<"$project")
-        echo "backfill: ''${#albums[@]} unrated albums"
-
-        in_library=0 queued=0 earlier=0 failed=0
-        missing=() failures=()
+        local total=0 in_library=0 queued=0 waiting=0 earlier=0 failed=0
+        local missing=() unfiled=() failures=()
         for a in "''${albums[@]}"; do
+          uuid=$(jq -r .uuid <<<"$a")
           label=$(jq -r '"\(.artist) – \(.name)"' <<<"$a")
+          mode=quiet
+          if [ "$uuid" = "$current" ]; then
+            mode=notify
+          else
+            total=$((total + 1))
+          fi
           # A separate process, so errexit still stops this album on an error
           # (it is ignored inside a function or subshell tested by `if`).
-          if out=$("$0" album "$a" quiet); then
+          if out=$("$0" album "$a" "$mode"); then
             printf '%s\n' "$out"
+            if [ "$mode" = notify ]; then
+              continue
+            fi
             case "$(tail -n 1 <<<"$out")" in
             "result: in-library") in_library=$((in_library + 1)) ;;
             "result: queued") queued=$((queued + 1)) ;;
+            "result: pending") waiting=$((waiting + 1)) ;;
             "result: no-source") missing+=("$label") ;;
+            "result: unfiled") unfiled+=("$label") ;;
             "result: seen") earlier=$((earlier + 1)) ;;
             esac
           else
             printf '%s\n' "$out"
-            echo "backfill: $label failed" >&2
+            echo "$label failed" >&2
             failed=$((failed + 1))
             failures+=("$label")
           fi
         done
 
-        msg="''${#albums[@]} unrated: $queued queued, $in_library already in the library, ''${#missing[@]} with no good source, $earlier handled before, $failed failed."
+        local msg changed
+        msg="$total unrated from the history: $queued queued, $in_library filed into the library, $waiting still downloading, ''${#missing[@]} with no good source, ''${#unfiled[@]} not filed, $earlier handled before, $failed failed."
         if [ "''${#missing[@]}" -gt 0 ]; then
           msg+=$'\n\nPick by hand:\n'$(printf '• %s\n' "''${missing[@]}")
         fi
+        if [ "''${#unfiled[@]}" -gt 0 ]; then
+          msg+=$'\n\nDownloaded but not filed (check wrtag):\n'$(printf '• %s\n' "''${unfiled[@]}")
+        fi
         if [ "$failed" -gt 0 ]; then
-          msg+=$'\n\nFailed (retried on the next backfill):\n'$(printf '• %s\n' "''${failures[@]}")
+          msg+=$'\n\nFailed (retried on the next run):\n'$(printf '• %s\n' "''${failures[@]}")
         fi
         printf '%s\n' "$msg"
-        post "1001 Albums backfill" "$msg" inbox_tray ""
+        changed=$((queued + in_library + ''${#missing[@]} + ''${#unfiled[@]}))
+        if [ "$kind" = backfill ] || [ "$changed" -gt 0 ]; then
+          post "1001 Albums backfill" "$msg" inbox_tray ""
+        fi
         # Failures make the unit fail, so ntfy-alerts says so too.
         [ "$failed" -eq 0 ]
-        ;;
+      }
 
+      case "''${1:-today}" in
+      album)
+        handle "$2" "$3"
+        ;;
+      today | backfill)
+        lock
+        sweep "''${1:-today}"
+        ;;
       *)
         echo "usage: albums-1001 [today|backfill]" >&2
         exit 2
@@ -309,7 +424,8 @@ in
   };
 
   # Every 3 hours: the new album appears at a time set per project, and the
-  # seen list keeps repeat runs to a single API call.
+  # seen list keeps repeat runs to a single API call plus a check of each
+  # download still pending.
   systemd.timers.albums-1001 = {
     wantedBy = [ "timers.target" ];
     timerConfig = {
