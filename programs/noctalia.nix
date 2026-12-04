@@ -39,7 +39,9 @@ in
     # region slurp picks with grim + tesseract (the languages used here, not
     # all ~120); color_picker samples with hyprpicker; vpn-manager imports
     # and edits profiles through nm-connection-editor and asks for files with
-    # zenity. kubectl (k8s-status) and remmina are already installed elsewhere.
+    # zenity; bitwarden's Autotype button types with wtype. kubectl
+    # (k8s-status), remmina and bw (bitwarden, programs/bitwarden.nix) are
+    # already installed elsewhere.
     pkgs.grim
     (pkgs.tesseract.override {
       enableLanguages = [
@@ -51,6 +53,7 @@ in
     pkgs.hyprpicker
     pkgs.networkmanagerapplet # nm-connection-editor
     pkgs.zenity
+    pkgs.wtype
   ];
 
   home.file."Media/Pictures/Wallpapers/${defaultWallpaper}".source = defaultWallpaperFile;
@@ -133,6 +136,10 @@ in
       #   work clusters included; it reads, but mind the context.
       # - vpn-manager: NetworkManager VPNs, auto-connect off trusted networks.
       # - emoji-picker, ocr (region to clipboard text), color_picker.
+      # - bitwarden (official): `/bw` searches the vault and copies fields
+      #   through a `bw serve` it starts on 127.0.0.1 (any local process can
+      #   read the vault while it is unlocked). Points at the Vaultwarden on
+      #   home-server; log in once from `/bw` with the API key.
       # The battery charge limit needs no plugin: noctalia's own toggle sets
       # it through UPower, which restores it at boot.
       plugins.enabled = [
@@ -148,6 +155,7 @@ in
         "liamwh/emoji-picker"
         "fel/ocr"
         "oldirtty/color_picker"
+        "noctalia/bitwarden"
       ];
       plugin_settings = {
         "icefish/phone-connect".battery_display = "percent";
@@ -156,6 +164,7 @@ in
           # Desktop audio and the mic, mixed into one track.
           audio_source = "both";
         };
+        "noctalia/bitwarden".server_url = "https://vault.agrshv.dev";
       };
       brightness.enable_ddcutil = true;
       idle = {
