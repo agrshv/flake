@@ -15,15 +15,18 @@ in
   # ../common/ntfy-alerts.nix like every other unit.
   #
   # ── Setup (once) ──────────────────────────────────────────────────────────
-  # 1. Bot user: Site admin → User accounts → Create, username `renovate`,
-  #    full name and email `renovate@agrshv.dev` (Renovate needs both). Give it
-  #    write on each repo it manages (flake to start) and read on the private
-  #    flake inputs (flake-work, jobscout).
-  # 2. Forgejo token, on home-server:
-  #      sudo -u forgejo forgejo --work-path /var/lib/forgejo admin user \
-  #        generate-access-token --username renovate --token-name renovate \
-  #        --scopes write:repository,write:issue,read:user,read:organization
-  #    → sops secrets/home-server.yaml: renovate: forgejo-token: <token>
+  # 1. Bot user and its token in one go, on home-server. Forgejo has no bot
+  #    account type, so it's a plain user; --restricted limits it to the repos
+  #    it is explicitly added to. Renovate needs the full name and email set.
+  #      cd /var/lib/forgejo && sudo -u forgejo forgejo --work-path /var/lib/forgejo \
+  #        admin user create --username renovate --fullname 'Renovate Bot' \
+  #        --email renovate@agrshv.dev --restricted --random-password \
+  #        --must-change-password=false --access-token --access-token-name renovate \
+  #        --access-token-scopes write:repository,write:issue,read:user,read:organization
+  #    → sops secrets/home-server.yaml: renovate: forgejo-token: <printed token>
+  # 2. Access: add `renovate` as a collaborator with write on each repo it
+  #    manages (flake to start) and read on the private flake inputs
+  #    (flake-work, jobscout).
   # 3. GitHub token: fine-grained, public repositories read-only, no
   #    permissions. Renovate looks up every `github:` input and action there;
   #    unauthenticated it hits the 60/hour limit.
