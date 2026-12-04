@@ -125,10 +125,11 @@ now_if_args(function()
     'dockerls',
     'lua_ls',
     'nixd',
-    'pyright',
     'regal',
+    'ruff',
     'taplo',
     'tofu_ls',
+    'ty',
     'yamlls',
   })
 end)

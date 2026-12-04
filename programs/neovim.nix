@@ -17,10 +17,12 @@
     dockerfile-language-server
     lua-language-server
     nixd
-    pyright
     regal
+    # Python: ruff lints and formats, ty checks types (both by Astral).
+    ruff
     taplo
     tofu-ls
+    ty
     yaml-language-server
   ];
 
