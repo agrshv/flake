@@ -98,6 +98,12 @@ in
         told otherwise. Never `flux reconcile`, `kubectl apply/delete/edit` on your own.
       - Work GitLab is self-hosted at gitlab.frhc.one; use `glab` for MRs, pipelines
         and issues. Open MRs with the `gitlab-mr` skill: every MR links its Asana task.
+      - Personal repos (this flake included) live on the home Forgejo,
+        git.agrshv.dev: `origin` is `ssh://forgejo@git.agrshv.dev/agrshv/<repo>.git`.
+        Use `tea --login git.agrshv.dev` for PRs, issues and CI (`tea actions runs
+        list` / `logs`), `tea api` for the rest. GitHub copies are read-only push
+        mirrors (Forgejo overwrites them): never push or open PRs there; `gh` is
+        for upstream contributions only.
       - Asana tasks are written in Russian (title and description), whatever
         language the conversation is in. Technical names (GitLab, Terraform,
         service names, MR numbers) stay as they are.
