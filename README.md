@@ -42,7 +42,9 @@ after activation. Installing a new machine is covered in
 [INSTALL.md](INSTALL.md).
 
 CI (`.forgejo/workflows/check.yml`, on the home Forgejo's runner) runs
-`nix fmt -- --ci` and evaluates every host on each push. A weekly workflow
+`nix fmt -- --ci`, evaluates every host and builds the x86_64 ones on each
+push; home-server serves the results as a binary cache (harmonia, at
+cache.agrshv.dev over NetBird) that the laptop substitutes from. A weekly workflow
 opens a PR that updates `flake.lock`. The repo lives at git.agrshv.dev;
 github.com/agrshv/flake is a read-only push mirror.
 
