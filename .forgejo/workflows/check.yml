@@ -1,0 +1,25 @@
+# Formatting and evaluation of every host on pushes to master and on PRs
+# (--no-build: nothing is built). Runs on home-server's host runner (`nix`
+# label, hosts/home-server/forgejo-runner.nix), which shares the system store,
+# so fetched inputs and evaluations are cached between runs.
+name: check
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: nix
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/private-inputs
+        with:
+          ssh-key: ${{ secrets.INPUTS_SSH_KEY }}
+      # Formatting and lints (nixfmt, deadnix, statix, stylua, actionlint,
+      # yamlfmt; see treefmt.nix).
+      - run: nix fmt -- --ci
+      - run: nix flake check --no-build --all-systems
+      - if: always()
+        run: rm -rf "${CI_SSH_DIR:-/nonexistent}"

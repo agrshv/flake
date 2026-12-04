@@ -133,7 +133,9 @@ in
     # runner is in the `podman` group, which is root-equivalent anyway — and
     # only the private repos on this instance can run jobs. NIX_PATH (set on
     # the service above) makes `nix-shell` use the system nixpkgs. nodejs
-    # runs JavaScript actions such as actions/checkout.
+    # runs JavaScript actions such as actions/checkout. openssh lets nix fetch
+    # the flake's private git+ssh inputs (.forgejo/workflows in the flake), and
+    # jq builds API payloads.
     hostPackages = with pkgs; [
       bash
       coreutils
@@ -143,8 +145,10 @@ in
       git
       gnugrep
       gnused
+      jq
       config.nix.package # the client matching the daemon
       nodejs
+      openssh
     ];
     secrets.server.connections.default.token_url = config.sops.secrets."forgejo-runner/token".path;
   };
