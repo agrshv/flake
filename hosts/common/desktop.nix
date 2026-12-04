@@ -63,8 +63,9 @@
   nix = {
     settings = {
       # cache.agrshv.dev is home-server's harmonia (hosts/home-server/harmonia.nix),
-      # filled by CI building this flake. Priority 50, so cache.nixos.org (40)
-      # is asked first and only paths it lacks come from home.
+      # filled by CI building this flake. Priority 30 (set server-side), so it
+      # is asked before cache.nixos.org (40), whose Fastly CDN routes badly
+      # from the office.
       extra-substituters = [
         "https://noctalia.cachix.org"
         "https://nkl-sofka.cachix.org"

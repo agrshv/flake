@@ -2,8 +2,9 @@
 {
   # Binary cache over this host's /nix/store, at https://cache.agrshv.dev.
   # CI (.forgejo/workflows/check.yml) builds the x86_64 hosts on this box's
-  # store, so whatever cache.nixos.org doesn't have (overridden packages,
-  # private inputs) is here for the laptop to download instead of build.
+  # store, so the laptop's whole closure is here: downloads come from home
+  # instead of cache.nixos.org, and overridden packages and private inputs
+  # aren't built locally.
   # harmonia signs on the fly with the key below; its public half is in the
   # laptop's trusted keys (../common/desktop.nix).
   #
@@ -24,10 +25,12 @@
     settings = {
       # Loopback only; nginx terminates TLS. Kavita has :5000.
       bind = "127.0.0.1:5005";
-      # 50 is the module default, spelled out because it matters: below
-      # cache.nixos.org (40), so clients take nixpkgs from upstream and only
-      # come here for paths upstream doesn't have.
-      priority = 50;
+      # Ahead of cache.nixos.org (40; lower wins): Fastly routes badly from
+      # the office ISP, and this box holds the laptop's whole closure (CI
+      # builds it), so the laptop gets everything from here and only goes
+      # upstream for paths this store lacks. Clients read this from
+      # /nix-cache-info; the module default is 50.
+      priority = 30;
     };
   };
 
