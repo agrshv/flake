@@ -107,7 +107,7 @@ in
           client_secret = "$pbkdf2-sha512$310000$D4UjzihhYqjAirDA8JdSwQ$RibLaLsf9SKiJL8zRv8YgZm9J8b8cp0ZbnTB.LKRpuN6HYTi1LahJP9gnLnMPyPQSazWEE.CPw0EB4GGI7I42w";
           public = false;
           authorization_policy = "two_factor";
-          # The last path segment ("authelia") must match the auth-source name
+          # The last path segment ("Authelia", case-sensitive) must match the auth-source name
           # created in Forgejo (Site Admin → Authentication Sources).
           redirect_uris = [ "https://git.agrshv.dev/user/oauth2/Authelia/callback" ];
           scopes = [

@@ -28,6 +28,14 @@
         DISABLE_REGISTRATION = true;
         DISABLE_HTTP_GIT = true;
         REQUIRE_SIGNIN_VIEW = true;
+        # Sign in through Authelia only (two-factor, see authelia.nix): no
+        # password form, and no username:password on the API. Access tokens
+        # and the Actions job token (actions/checkout) are checked separately
+        # and keep working. Break-glass while Authelia is down: git over SSH
+        # still works, and `sudo -u forgejo forgejo admin user …` on the host,
+        # or flip ENABLE_INTERNAL_SIGNIN back.
+        ENABLE_INTERNAL_SIGNIN = false;
+        ENABLE_BASIC_AUTHENTICATION = false;
       };
       repository = {
         FORCE_PRIVATE = true;
@@ -58,12 +66,12 @@
       # the authentication source itself lives in Forgejo's DB (no app.ini key
       # for it), so add it once via Site Administration → Authentication
       # Sources → OAuth2 (provider: OpenID Connect), or:
-      #   forgejo admin auth add-oauth --name authelia --provider openidConnect \
+      #   forgejo admin auth add-oauth --name Authelia --provider openidConnect \
       #     --key forgejo --secret '<plaintext>' \
       #     --auto-discover-url https://auth.agrshv.dev/.well-known/openid-configuration \
       #     --scopes openid --scopes email --scopes profile
-      # The source name ("authelia") must match the redirect_uri configured in
-      # authelia.nix.
+      # The source name ("Authelia", case-sensitive) must match the last
+      # segment of the redirect_uri in authelia.nix.
       oauth2_client = {
         ENABLE_AUTO_REGISTRATION = true;
         ACCOUNT_LINKING = "auto";
@@ -77,5 +85,10 @@
     forceSSL = true;
     useACMEHost = "agrshv.dev";
     locations."/".proxyPass = "http://127.0.0.1:3001";
+    # The global 10m cap (nginx.nix) would 413 release attachments, LFS
+    # objects and package uploads.
+    extraConfig = ''
+      client_max_body_size 1g;
+    '';
   };
 }
