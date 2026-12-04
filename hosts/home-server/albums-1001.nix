@@ -4,12 +4,17 @@ let
   # Inputs: $album (title from 1001 Albums), $n (Deezer track count, 0 when
   # unknown), $tried (peers whose download of it already failed, skipped).
   # A folder qualifies when its name (or its parent's) contains the
-  # album title, it is a single format (FLAC, or MP3 at 256k+/VBR) and it has
-  # the expected track count (up to 2x for deluxe editions). Multi-disc rips
-  # split into CD1/CD2 subfolders fall short of the count and are skipped on
-  # purpose: slskd's hook would hand wrtag one disc at a time. Emits up to
-  # three candidates, best first: exact track count, FLAC over MP3, 16-bit
-  # over hi-res, a free upload slot, then the shortest queue and fastest peer.
+  # album title, its audio is all FLAC (lossy or mixed folders are skipped;
+  # an album without a FLAC source is left to pick by hand) and it has
+  # the expected track count (up to 2x for deluxe editions). Disc subfolders
+  # of a multi-disc rip (CD 2, Disc 1, Digital Media 02) are skipped even when
+  # one disc happens to have the right count: slskd's hook hands wrtag one
+  # folder at a time, and half an album never matches. So are folders holding
+  # the same file twice (same size), which throw wrtag's count off. So are
+  # live tapes, named after a show date (1996-03-17) or a source (SBD, AUD):
+  # a title inside the band's name (Bluesbreakers) matches them too. Emits up to
+  # three candidates, best first: exact track count, 16-bit over hi-res, a
+  # free upload slot, then the shortest queue and fastest peer.
   pickJq = pkgs.writeText "albums-1001-pick.jq" ''
     def norm: ascii_downcase | gsub("[^\\p{L}\\p{N}]"; "");
     def ext: (.filename | ascii_downcase | capture("\\.(?<e>[a-z0-9]+)$").e) // "";
@@ -19,25 +24,25 @@ let
     | [ .[] as $r
         | select($tried | index($r.username) | not)
         | $r.files
-        | map(. + {ext: ext} | select(.ext == "flac" or .ext == "mp3"))
+        | map(. + {ext: ext} | select(.ext | IN("flac", "mp3", "m4a", "aac", "ogg", "opus", "wma", "wav", "ape", "wv", "alac")))
         | group_by(dir)
         | .[]
         | (.[0] | dir) as $dir
         | select($dir | split("\\") | .[-2:] | join(" ") | norm | contains($want))
-        | select(map(.ext) | unique | length == 1)
-        | (.[0].ext == "flac") as $flac
-        | select($flac or all(.[]; .isVariableBitRate == true or (.bitRate // 0) >= 256))
+        | select($dir | split("\\") | .[-1] | test("^\\W*(cd|dis[ck]|digital media|vinyl)\\W*\\d+\\W*$"; "i") | not)
+        | select((map(.size) | unique | length) == length)
+        | select($dir | split("\\") | .[-2:] | join(" ") | test("\\b(19|20)\\d\\d[-.]\\d\\d[-.]\\d\\d\\b|\\b(sbd|aud|bootleg)\\b"; "i") | not)
+        | select(all(.[]; .ext == "flac"))
         | length as $count
         | select(if $n > 0 then $count >= $n and $count <= 2 * $n else $count >= 3 end)
         | {
             username: $r.username,
             dir: $dir,
             count: $count,
-            format: (if $flac then "FLAC" else "MP3" end),
+            format: "FLAC",
             files: map({filename, size}),
             rank: [
               (if $n > 0 and $count == $n then 0 else 1 end),
-              (if $flac then 0 else 1 end),
               (if any(.[]; (.bitDepth // 16) > 16) then 1 else 0 end),
               (if $r.hasFreeUploadSlot then 0 else 1 end),
               $r.queueLength,
