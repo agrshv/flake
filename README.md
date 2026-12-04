@@ -41,8 +41,8 @@ sudo password, and rolls back automatically if the server can't be reached
 after activation. Installing a new machine is covered in
 [INSTALL.md](INSTALL.md).
 
-CI (`.github/workflows/check.yml`) runs `nix fmt -- --ci` and evaluates every
-host on each push. A weekly workflow opens a PR that updates `flake.lock`.
+Check changes locally with `nix fmt -- --ci` and
+`nix flake check --no-build --all-systems`.
 
 ## Reusing this
 

@@ -129,11 +129,11 @@
         "rev": "0578555dfb02da72307bd8f2d4e85530226ac79c",
         "revCount": 11,
         "type": "git",
-        "url": "ssh://git@github.com/agrshv/jobscout.git"
+        "url": "ssh://forgejo@git.agrshv.dev/agrshv/jobscout.git"
       },
       "original": {
         "type": "git",
-        "url": "ssh://git@github.com/agrshv/jobscout.git"
+        "url": "ssh://forgejo@git.agrshv.dev/agrshv/jobscout.git"
       }
     },
     "ncalayer": {

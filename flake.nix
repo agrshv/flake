@@ -66,9 +66,10 @@
     # if you are reusing this flake, drop this input and the two
     # `inputs.work.*Modules.default` lines in mkWorkstation below.
     work.url = "git+ssh://git@github.com/agrshv/flake-work.git";
-    # Nightly job-ad scout for drake; private repo, fetched over SSH like work.
+    # Nightly job-ad scout for drake; private repo on the home Forgejo,
+    # fetched over SSH with the same key you clone with.
     jobscout = {
-      url = "git+ssh://git@github.com/agrshv/jobscout.git";
+      url = "git+ssh://forgejo@git.agrshv.dev/agrshv/jobscout.git";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
