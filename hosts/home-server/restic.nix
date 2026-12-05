@@ -80,7 +80,7 @@ in
       # Runner state; its uuid is in ./forgejo-runner.nix and its token in sops.
       "/var/lib/private/forgejo-runner"
       "/root" # anything left out-of-band; service creds now live in sops
-      "/etc/ssh" # host keys — Forgejo clone URLs pin them AND sops decrypts with them
+      "/etc/ssh" # host keys — Forgejo clone URLs pin them
       "/var/lib/sops-nix" # post-quantum age key — sops decrypts with it
       "/var/lib/nixos" # uid/gid maps — restored files must land on the same numeric ids
     ];

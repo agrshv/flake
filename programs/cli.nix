@@ -33,13 +33,14 @@ in
   # `trash-restore`, list with `trash-list`.
   #
   # Secrets and certificates, needed from any directory: sops edits
-  # secrets/*.yaml (age key in ~/.config/sops/age), ssh-to-age derives a host's
-  # recipient from its SSH key, openssl inspects certs and endpoints.
+  # secrets/*.yaml (age key in ~/.config/sops/age), `age-keygen -pq` makes the
+  # post-quantum recipients, openssl inspects certs and endpoints. No
+  # ssh-to-age: SSH-derived recipients are classical X25519, which the sops
+  # setup no longer uses (`nix run nixpkgs#ssh-to-age` if ever needed).
   home.packages = with pkgs; [
     trash-cli
     sops
     age
-    ssh-to-age
     openssl
   ];
   home.shellAliases.rm = "trash-put";

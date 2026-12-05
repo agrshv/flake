@@ -58,14 +58,17 @@
   disko.devices.disk.main.device = "/dev/disk/by-id/ata-Apacer_AST280_480GB_0E4080B001124";
 
   # home-server decrypts with its own key, so no human identity has to live on
-  # the box: a post-quantum age key generated on it (`age-keygen -pq`), next to
-  # the SSH-host-key-derived one until secrets/home-server.yaml is rekeyed (see
-  # .sops.yaml). sops-nix fails if keyFile is missing, so create it before
-  # deploying. Both paths are in the restic set so they survive a rebuild.
+  # the box: a post-quantum age key generated on it (`age-keygen -pq`, see
+  # .sops.yaml). sops-nix fails if keyFile is missing; /var/lib/sops-nix is in
+  # the restic set so it survives a rebuild.
   sops = {
     defaultSopsFile = ../../secrets/home-server.yaml;
     age.keyFile = "/var/lib/sops-nix/key.txt";
-    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    # sops-nix imports the SSH host keys by default (ed25519 as age, RSA as
+    # GPG). Neither is a recipient any more: off, so a re-added classical
+    # recipient fails loudly instead of quietly working.
+    age.sshKeyPaths = [ ];
+    gnupg.sshKeyPaths = [ ];
   };
 
   # Failure alerts for every unit (../common/ntfy-alerts.nix), published to

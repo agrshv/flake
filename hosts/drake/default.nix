@@ -24,15 +24,18 @@
     inputs.jobscout.nixosModules.default
   ];
 
-  # Same scheme as home-server: the host decrypts with a post-quantum age key
-  # generated on the box (`age-keygen -pq`), next to the SSH-host-key-derived
-  # one until secrets/drake.yaml is rekeyed (see .sops.yaml). sops-nix fails if
-  # keyFile is missing, so create it before deploying, and carry it across a
-  # reinstall (--extra-files, INSTALL.md) or re-add its recipient.
+  # Same scheme as home-server: the host decrypts only with a post-quantum age
+  # key generated on the box (`age-keygen -pq`, see .sops.yaml). sops-nix fails
+  # if keyFile is missing, so carry it across a reinstall (--extra-files,
+  # INSTALL.md) or generate a new one and re-add its recipient.
   sops = {
     defaultSopsFile = ../../secrets/drake.yaml;
     age.keyFile = "/var/lib/sops-nix/key.txt";
-    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    # sops-nix imports the SSH host keys by default (ed25519 as age, RSA as
+    # GPG). Neither is a recipient any more: off, so a re-added classical
+    # recipient fails loudly instead of quietly working.
+    age.sshKeyPaths = [ ];
+    gnupg.sshKeyPaths = [ ];
   };
 
   # OCI's virtual console counts as a monitor in the facter report; there's no

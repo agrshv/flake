@@ -106,10 +106,10 @@ Two things the netbird-only access path forces:
    `--extra-files`: `/var/lib/netbird` so the box rejoins the mesh at the same
    100.78.x.x address on first boot (no setup key needed — but note the NixOS
    module reads the legacy `config.json`, not the ≥0.75 profile files: if the
-   source layout is `default.json`, copy it to `config.json`), and **`/etc/ssh`
-   plus `/var/lib/sops-nix` on a reinstall**, or the host and age keys change
-   and no sops secret decrypts — same failure mode as home-server,
-   `secrets/drake.yaml` included. Stalwart's
+   source layout is `default.json`, copy it to `config.json`), and on a
+   reinstall **`/var/lib/sops-nix`**, or the age key changes and no sops secret
+   decrypts — same failure mode as home-server, `secrets/drake.yaml` included
+   — plus **`/etc/ssh`**, so the host key that `known_hosts` pins stays. Stalwart's
    `/var/lib/stalwart` must be restored the same way (or from a backup) before
    the container first starts, or it initialises an empty mail store.
 
