@@ -10,8 +10,10 @@ let
 in
 {
   # Ad/tracker-blocking DNS for the home LAN and for NetBird peers, wherever
-  # they are. The LAN side is wired up on the router: DHCP hands out
-  # 192.168.88.23 as the DNS server. The NetBird side happens in the NetBird
+  # they are. The LAN side is wired up on the router (infra repo,
+  # mikrotik/dns.tf): DHCP hands out the router, which forwards to blocky at
+  # 192.168.88.23 (Quad9 as fallback while blocky is down) and redirects any
+  # other plain DNS from the LAN to itself. The NetBird side happens in the NetBird
   # dashboard, not here: DNS → Nameservers → add
   # 100.78.44.236:5053, match all domains, distributed to the peers that should
   # use it. Leave home-server itself out of that group so its own lookups don't
