@@ -43,15 +43,21 @@ in
   # accountless server answering on :25. Refuse to start instead.
   systemd.services.podman-stalwart.unitConfig.ConditionPathExists = "${dataDir}/CURRENT";
 
-  # SMTP, submissions, submission, IMAPS, sieve. HTTPS (JMAP/web-admin) is
-  # reached through nginx's SNI router on :443 (./nginx.nix), which forwards
-  # to Stalwart's https listener on 127.0.0.1:10443. POP3 (110/995) and the
-  # plain-HTTP 8080 stay closed; the OCI security list gates these again upstream.
+  # SMTP, submissions (465), IMAPS. HTTPS (JMAP/web-admin) is reached through
+  # nginx's SNI router on :443 (./nginx.nix), which forwards to Stalwart's
+  # https listener on 127.0.0.1:10443. The OCI security list gates these again
+  # upstream (infra repo, oci/network.tf): open or close a port in both.
+  #
+  # Closed: POP3 (110/995), plain HTTP (8080), and submission with STARTTLS
+  # (587) — 465 covers clients, and the security list never let 587 in anyway.
   networking.firewall.allowedTCPPorts = [
     25
     465
-    587
     993
-    4190
   ];
+
+  # ManageSieve, for clients that edit filters directly (Thunderbird's
+  # sieve add-on): NetBird peers only, not the internet. Filters are also
+  # editable in the web admin and over JMAP on 443.
+  networking.firewall.interfaces.wt0.allowedTCPPorts = [ 4190 ];
 }
