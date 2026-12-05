@@ -40,10 +40,15 @@ in
     # and IO queue in its own cgroup. Over the memory cap it gets OOM-killed
     # instead of pushing the desktop into swap. `nix flake check` peaks
     # around 3.5G.
+    # Inside the Claude Code sandbox (bubblewrap) the user manager won't talk
+    # to us, so there it falls back to plain nice/ionice, without the cap.
     (writeShellScriptBin "lowprio" ''
-      exec systemd-run --user --scope --quiet \
-        -p MemoryMax=6G -p MemorySwapMax=0 -p CPUWeight=20 -p IOWeight=20 \
-        -- nice -n 19 "$@"
+      if systemctl --user show-environment >/dev/null 2>&1; then
+        exec systemd-run --user --scope --quiet \
+          -p MemoryMax=6G -p MemorySwapMax=0 -p CPUWeight=20 -p IOWeight=20 \
+          -- nice -n 19 "$@"
+      fi
+      exec nice -n 19 ${util-linux}/bin/ionice -c 3 "$@"
     '')
     # Lints an MR description (GitLab-flavoured Markdown) from stdin or files
     # before it's posted. No first-line heading rule: descriptions are prose;
@@ -822,6 +827,97 @@ in
             "kill-user"
           ]
           ++ bashRules "niri" [ "msg action quit" ];
+      };
+      # Run Bash in bubblewrap: writes only to the working dir (plus the
+      # caches below), egress only through a proxy to the listed hosts. The
+      # point is the `Read(...)` denies above: without the sandbox they stop
+      # the Read tool but not `cat`; with it they hold for every command. The
+      # auto-mode reviewer still screens everything, sandboxed or not.
+      sandbox = {
+        enabled = true;
+        # Refuse to start rather than silently run unsandboxed.
+        failIfUnavailable = true;
+        # Sandboxed commands skip the permission prompt (they're already
+        # caged); excluded ones below still go through the reviewer and the
+        # ask/deny rules.
+        autoAllowBashIfSandboxed = true;
+        # No quiet retry outside the sandbox when a command fails in it.
+        allowUnsandboxedCommands = false;
+        # Run outside the sandbox. The sandbox reaches no private network
+        # (NetBird, the work VPN, the Talos clusters on 10.48.x), plain SSH,
+        # or sudo, and these tools need one of them. They're the ones the
+        # ask/deny rules above already police.
+        excludedCommands =
+          lib.concatMap
+            (c: [
+              "${c} *"
+              "lowprio ${c} *"
+            ])
+            [
+              "kubectl"
+              "flux"
+              "helm"
+              "talosctl"
+              "tofu"
+              "terraform"
+              "vault"
+              "glab"
+              "tea"
+              "git push"
+              "git pull"
+              "git fetch"
+              "git clone"
+              "git ls-remote"
+              "ssh"
+              "scp"
+              "deploy"
+              "nh"
+              "docker"
+            ];
+        filesystem = {
+          # Caches tools write outside the working dir.
+          allowWrite = [
+            "~/.cache/nix"
+            "~/.cache/go-build"
+            "~/go/pkg/mod"
+            "~/.cache/npm"
+            "~/.npm"
+          ];
+          # Rootless docker is root-equivalent over $HOME (`-v ~:/h`); hiding
+          # the socket keeps it from becoming a way out. `docker` itself is
+          # excluded above. uid 1000 everywhere (see hosts/common/me.nix).
+          denyRead = [ "/run/user/1000/docker.sock" ];
+        };
+        network = {
+          # The nix daemon, ssh-agent and the user bus (`lowprio`). Linux
+          # can't allow sockets by path, so it's all or nothing.
+          allowAllUnixSockets = true;
+          # Anything else is refused (in auto mode) until added here.
+          allowedDomains = [
+            # Nix fetches and GitHub
+            "cache.nixos.org"
+            "channels.nixos.org"
+            "releases.nixos.org"
+            "tarballs.nixos.org"
+            "github.com"
+            "*.github.com"
+            "*.githubusercontent.com"
+            # Package registries
+            "registry.npmjs.org"
+            "pypi.org"
+            "files.pythonhosted.org"
+            "proxy.golang.org"
+            "sum.golang.org"
+            "crates.io"
+            "*.crates.io"
+            # Own and work services
+            "*.agrshv.dev"
+            "*.frhc.one"
+            "*.aviata.team"
+            "gitlab.com"
+            "api.digitalocean.com"
+          ];
+        };
       };
       # No attribution in commits or PRs/MRs it writes: no "Co-Authored-By:
       # Claude" trailer or "Generated with Claude Code" footer (empty strings),
