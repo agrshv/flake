@@ -471,6 +471,10 @@ in
           # in its own state. Neither has an apply hook, so read-only
           # settings files home-manager owns are untouched.
           #
+          # zed: writes ~/.config/zed/themes/noctalia.json with four variants
+          # (Noctalia {Dark,Light}[ Transparent]); programs/zed.nix selects by
+          # name.
+          #
           # claude-code: ~/.claude/themes/noctalia.json, picked once via /theme.
           #
           # pywalfox: writes ~/.cache/wal/colors.json, (re)writes its own
@@ -489,6 +493,7 @@ in
             "neovim"
             "pywalfox"
             "telegram"
+            "zed"
           ];
         };
       };
