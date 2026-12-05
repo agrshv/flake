@@ -1,3 +1,4 @@
+{ config, ... }:
 let
   # Not a wildcard 53: NetBird's own resolver already holds 100.78.44.236:53
   # (wt0) and podman's aardvark-dns 10.88.0.1:53, and 0.0.0.0:53 would collide
@@ -10,19 +11,19 @@ let
 in
 {
   # Ad/tracker-blocking DNS for the home LAN and for NetBird peers, wherever
-  # they are. The LAN side is wired up on the router: DHCP hands out
-  # 192.168.88.23 as the DNS server. The NetBird side happens in the NetBird
-  # dashboard, not here: DNS → Nameservers → add
-  # 100.78.44.236:5053, match all domains, distributed to the peers that should
-  # use it. Leave home-server itself out of that group so its own lookups don't
-  # depend on blocky being up. Peer names (*.netbird.cloud) and dashboard zones
-  # are still answered by each peer's NetBird resolver before anything reaches
-  # here.
+  # they are. The LAN side is wired up on the router (infra repo,
+  # mikrotik/dns.tf): DHCP hands out the router, which forwards to blocky at
+  # 192.168.88.23 (Quad9 as fallback while blocky is down) and redirects any
+  # other plain DNS from the LAN to itself. The NetBird side is a nameserver
+  # group in the infra repo (netbird/dns.tf): 100.78.44.236:5053, all domains,
+  # for the `clients` group — home-server itself stays out, so its own lookups
+  # don't depend on blocky being up. Peer names (*.netbird.cloud) are still
+  # answered by each peer's NetBird resolver before anything reaches here.
   #
-  # Stateless: lists are re-downloaded on start and every 24h, and there is no
-  # query log, so nothing to back up. To let something through temporarily:
-  # `blocky blocking disable --duration 10m` on the box (talks to the loopback
-  # API below).
+  # Stateless: lists are re-downloaded on start and every 4h, and queries are
+  # not logged, so nothing to back up. To let something through temporarily:
+  # `blocky blocking disable --duration 10m` on the box; `blocky lists refresh`
+  # reloads the lists (both talk to the loopback API below).
   services.blocky = {
     enable = true;
     settings = {
@@ -71,12 +72,26 @@ in
         # fast instead of retrying.
         blockType = "zeroIp";
         loading = {
-          refreshPeriod = "24h";
+          # Short enough that a failed download (below) costs hours, not a day.
+          refreshPeriod = "4h";
           # Start answering before the lists finish downloading rather than
-          # holding DNS hostage to GitHub.
+          # holding DNS hostage to GitHub. The catch: until a download
+          # succeeds, nothing is blocked.
           strategy = "fast";
+          # blocky starts before the network is usable (see ip_nonlocal_bind
+          # below), and its 3 default attempts were spent within a second of
+          # boot — leaving the LAN unfiltered until the next refresh. Keep
+          # retrying in the background for ~10 minutes instead.
+          downloads = {
+            attempts = 20;
+            cooldown = "30s";
+          };
         };
       };
+
+      # Off: by default every query (client IP, name, answer) went to the
+      # journal.
+      queryLog.type = "none";
 
       # Public DNS points git.agrshv.dev at home-server.netbird.cloud, which
       # only NetBird's resolver can answer, so upstream lookups end empty.
@@ -86,12 +101,26 @@ in
       # sources. LAN clients without NetBird couldn't reach it before either.
       customDNS.mapping."git.agrshv.dev" = "100.78.44.236";
 
+      # Names only the router knows (router.lan, its static entries) and
+      # reverse lookups on the LAN go to the router. NetBird clients resolve
+      # everything through blocky, even at home, so without this they lose
+      # router.lan — which the infra repo's mikrotik stack connects to.
+      # blocky reaches the router over the LAN wherever the client is.
+      conditional.mapping = {
+        "lan" = "192.168.88.1";
+        "88.168.192.in-addr.arpa" = "192.168.88.1";
+      };
+
       caching = {
         minTime = "5m";
         prefetching = true;
       };
     };
   };
+
+  # The `blocky` CLI (blocking disable, lists refresh), which the module
+  # doesn't put on PATH.
+  environment.systemPackages = [ config.services.blocky.package ];
 
   # Binding the LAN address needs it to exist, and blocky can start before
   # dhcpcd has a lease. Allowing non-local binds removes that race instead of

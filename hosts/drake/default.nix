@@ -14,8 +14,6 @@
     ./monitoring.nix
     ./nginx.nix
     ./stalwart.nix
-    ./amneziawg.nix
-    ./xray.nix
     ./ntfy.nix
     ./postgresql.nix
     ./restic.nix
@@ -24,12 +22,18 @@
     inputs.jobscout.nixosModules.default
   ];
 
-  # Same scheme as home-server: the host decrypts with its own SSH host key
-  # (see .sops.yaml for the derived age recipient). A reinstall must carry
-  # /etc/ssh across (--extra-files) or re-derive the recipient.
+  # Same scheme as home-server: the host decrypts only with a post-quantum age
+  # key generated on the box (`age-keygen -pq`, see .sops.yaml). sops-nix fails
+  # if keyFile is missing, so carry it across a reinstall (--extra-files,
+  # INSTALL.md) or generate a new one and re-add its recipient.
   sops = {
     defaultSopsFile = ../../secrets/drake.yaml;
-    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    age.keyFile = "/var/lib/sops-nix/key.txt";
+    # sops-nix imports the SSH host keys by default (ed25519 as age, RSA as
+    # GPG). Neither is a recipient any more: off, so a re-added classical
+    # recipient fails loudly instead of quietly working.
+    age.sshKeyPaths = [ ];
+    gnupg.sshKeyPaths = [ ];
   };
 
   # OCI's virtual console counts as a monitor in the facter report; there's no
@@ -55,16 +59,14 @@
 
   # drake is the NetBird routing peer / exit node, so it needs IP forwarding:
   # "server" is what makes the module set net.ipv4.conf.all.forwarding and
-  # net.ipv6.conf.all.forwarding. The v4 half was already on, but only as a
-  # side effect of networking.nat.enable in ./amneziawg.nix — dropping
-  # AmneziaWG would have silently killed exit-node routing with nothing in the
-  # netbird config to explain it. The v6 half was off entirely (the nat module
-  # only sets the v6 sysctls under enableIPv6, which this host doesn't set).
+  # net.ipv6.conf.all.forwarding. Nothing else on the box turns forwarding on
+  # (the old AmneziaWG module's networking.nat used to, for v4 only), so this
+  # line is what keeps exit-node routing alive.
   #
   # Masquerading is deliberately not configured here: the NetBird client
   # installs its own NAT rules for the routes it serves, toggled per-route in
-  # the dashboard — which is why networking.nat.internalInterfaces covers only
-  # awg0. NB: the peer port (udp/51820) is opened in the NixOS firewall by the
+  # the dashboard, so there is no networking.nat on drake at all. NB: the peer
+  # port (udp/51820) is opened in the NixOS firewall by the
   # module, but the OCI security list gates it a second time; without that
   # peers never connect directly and every flow falls back to a TURN relay.
   services.netbird.useRoutingFeatures = "server";
