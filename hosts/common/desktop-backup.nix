@@ -93,12 +93,17 @@ in
         initialize = true;
 
         # secrets/desktop.yaml, same format as home-server's (see its restic.nix):
-        #   restic/repository : "s3:https://<b2 s3 endpoint>/<bucket>/<host>"
-        #   restic/password   : repo password — keep a copy in Bitwarden too
-        #   restic/env        : AWS_ACCESS_KEY_ID=… / AWS_SECRET_ACCESS_KEY=… of a
-        #                       B2 application key of its own, so a stolen laptop
-        #                       can be revoked without touching the servers' key
+        #   restic/repository : "s3:https://<b2 s3 endpoint>/<bucket>/laptop" —
+        #                       `laptop`, not the hostname: it must sit under the
+        #                       prefix its B2 key is restricted to
+        #   restic/password   : repo password, the laptop's own
+        #   restic/env        : AWS_ACCESS_KEY_ID=… / AWS_SECRET_ACCESS_KEY=… of the
+        #                       `restic-laptop` B2 key: bucket + `laptop/` prefix,
+        #                       no deleteFiles (restic only hides; the bucket keeps
+        #                       hidden versions 90 days). A stolen laptop is revoked
+        #                       without touching the servers' keys
         #   ntfy/env          : NTFY_TOKEN=… (the write token the servers use)
+        # Off-box copy of the restic values: Bitwarden, "laptop restic".
         repositoryFile = config.sops.secrets."restic/repository".path;
         passwordFile = config.sops.secrets."restic/password".path;
         environmentFile = config.sops.secrets."restic/env".path;
@@ -143,10 +148,11 @@ in
         # Don't let a lid close cut an upload short.
         inhibitsSleep = true;
 
+        # Time-based retention, as on the servers (see home-server's restic.nix).
         pruneOpts = [
-          "--keep-daily 7"
-          "--keep-weekly 5"
-          "--keep-monthly 12"
+          "--keep-within-daily 7d"
+          "--keep-within-weekly 35d"
+          "--keep-within-monthly 12m"
         ];
         checkOpts = [ "--read-data-subset=5%" ];
 
