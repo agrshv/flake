@@ -115,14 +115,11 @@
         arguments = [ "server" ];
       };
       languages.Python = {
-        # Only these two; "!" drops Zed's default basedpyright/pyright/pylsp.
+        # Only these two. No "...": it re-adds every other default server,
+        # so each new Zed default (e.g. pyrefly) slipped past a "!" list.
         language_servers = [
           "ty"
           "ruff"
-          "!basedpyright"
-          "!pyright"
-          "!pylsp"
-          "..."
         ];
         format_on_save = "on";
         formatter.language_server.name = "ruff";
