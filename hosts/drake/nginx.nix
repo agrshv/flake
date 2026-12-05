@@ -6,7 +6,7 @@ let
   stalwartHttps = "127.0.0.1:10443";
   # nginx's own TLS-terminating vhosts (http block), reached only through the
   # SNI router below.
-  nginxHttps = "127.0.0.1:9443"; # not 8443: xray (./xray.nix) has it
+  nginxHttps = "127.0.0.1:9443";
 
   # Every vhost nginx terminates itself; any other SNI (mail.*, autoconfig.*,
   # clients connecting by IP or without SNI) falls through to Stalwart, so

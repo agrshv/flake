@@ -141,8 +141,8 @@ from Bitwarden.
 
 Ports are gated twice: the NixOS firewall *and* the OCI subnet's security
 list. Opening one without the other is the usual reason something is
-unreachable. drake currently uses 22, 25/443/465/993/4190 (stalwart), 8443
-(xray reality), 2443 (ntfy) and udp/39422 (amneziawg).
+unreachable. drake currently uses 22, 25/443/465/993/4190 (stalwart), 2443
+(ntfy) and udp/51820 (netbird).
 
 Alerts: any unit can page you by adding
 `onFailure = [ "ntfy-alert@<unit>.service" ];` (`ntfy-ok@` for successes) —
