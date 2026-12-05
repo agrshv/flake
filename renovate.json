@@ -2,21 +2,25 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "timezone": "Asia/Almaty",
+  "semanticCommits": "enabled",
   "nix": {
     "enabled": true
   },
+  "lockFileMaintenance": {
+    "description": "Refresh every flake input's pinned commit (nix flake update): the nix manager has no per-input commit bumps, only this.",
+    "enabled": true,
+    "schedule": ["before 9am on monday"],
+    "semanticCommitType": "chore",
+    "semanticCommitScope": "flake",
+    "commitMessageAction": "update",
+    "commitMessageTopic": "inputs"
+  },
   "packageRules": [
     {
-      "description": "Flake inputs move constantly: batch them weekly.",
+      "description": "Release-channel upgrades of inputs pinned to a channel (nixpkgs nixos-26.11 → nixos-27.05): their own PR, never automatic.",
       "matchManagers": ["nix"],
-      "groupName": "flake inputs",
+      "groupName": "nixpkgs release",
       "schedule": ["before 9am on monday"]
-    },
-    {
-      "description": "nixpkgs on its own, so a bad bump doesn't hold back the rest.",
-      "matchManagers": ["nix"],
-      "matchDepNames": ["nixpkgs", "nixpkgs-unstable"],
-      "groupName": "nixpkgs"
     },
     {
       "description": "SHA-pinned actions in .forgejo/workflows: one weekly PR.",
