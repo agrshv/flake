@@ -107,8 +107,9 @@ Two things the netbird-only access path forces:
    100.78.x.x address on first boot (no setup key needed — but note the NixOS
    module reads the legacy `config.json`, not the ≥0.75 profile files: if the
    source layout is `default.json`, copy it to `config.json`), and **`/etc/ssh`
-   on a reinstall**, or the host key changes and no sops secret decrypts —
-   same failure mode as home-server, `secrets/drake.yaml` included. Stalwart's
+   plus `/var/lib/sops-nix` on a reinstall**, or the host and age keys change
+   and no sops secret decrypts — same failure mode as home-server,
+   `secrets/drake.yaml` included. Stalwart's
    `/var/lib/stalwart` must be restored the same way (or from a backup) before
    the container first starts, or it initialises an empty mail store.
 
@@ -172,12 +173,11 @@ order:
 ssh-add -l                                   # personal key served from the vault
 echo $SSH_AUTH_SOCK                          # ~/.bitwarden-ssh-agent.sock
 
-# 2. sops age key. It is derived from the personal SSH *private key file*, not
-#    the agent: export the key from Bitwarden to tmpfs, convert, delete.
+# 2. sops age key: a standalone post-quantum identity (`age-keygen -pq`), kept
+#    in Bitwarden as the "sops age key" note. Paste its AGE-SECRET-KEY-… line
+#    into the file; nothing touches disk outside it.
 mkdir -p ~/.config/sops/age
-nix run nixpkgs#ssh-to-age -- -private-key -i /run/user/1000/personal_key > ~/.config/sops/age/keys.txt
-chmod 600 ~/.config/sops/age/keys.txt
-shred -u /run/user/1000/personal_key
+(umask 077; cat > ~/.config/sops/age/keys.txt)   # paste, then Ctrl-D
 
 # 3. The flake checkout `nh` expects
 git clone git@github.com:agrshv/flake.git ~/Documents/flake
