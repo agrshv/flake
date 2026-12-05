@@ -41,6 +41,15 @@ creation_rules:
           - *personal_key
           - *home_server
 
+  # harmonia's binary-cache signing key (hosts/home-server/harmonia.nix). A
+  # file of its own so it could be created by encrypting to the recipients
+  # alone, without opening home-server.yaml. Same readers.
+  - path_regex: secrets/harmonia\.yaml$
+    key_groups:
+      - age:
+          - *personal_key
+          - *home_server
+
   - path_regex: secrets/drake\.yaml$
     key_groups:
       - age:

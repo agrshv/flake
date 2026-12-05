@@ -62,14 +62,24 @@
   # the desktop-specific bits stay here.
   nix = {
     settings = {
+      # cache.agrshv.dev is home-server's harmonia (hosts/home-server/harmonia.nix),
+      # filled by CI building this flake. Priority 30 (set server-side), so it
+      # is asked before cache.nixos.org (40), whose Fastly CDN routes badly
+      # from the office.
       extra-substituters = [
         "https://noctalia.cachix.org"
         "https://nkl-sofka.cachix.org"
+        "https://cache.agrshv.dev"
       ];
       extra-trusted-public-keys = [
         "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
         "nkl-sofka.cachix.org-1:hLg9frFNJynrxe7SSBb/p6pbawlpZmG10bw+wLsTufw="
+        "cache.agrshv.dev-1:5dBS7oqRnGD9zP1CEZBggQ5ilnjPvNEAizLOf9jA39k="
       ];
+      # cache.agrshv.dev resolves to a NetBird address. With NetBird down the
+      # connect would hang for curl's default (minutes) before nix gives up
+      # on that cache; fail fast and build or use the other caches instead.
+      connect-timeout = 5;
     };
     registry.nixpkgs-unstable.flake = inputs.nixpkgs-unstable;
   };

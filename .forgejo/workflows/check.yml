@@ -1,7 +1,9 @@
-# Formatting and evaluation of every host on pushes to master and on PRs
-# (--no-build: nothing is built). Runs on home-server's host runner (`nix`
-# label, hosts/home-server/forgejo-runner.nix), which shares the system store,
-# so fetched inputs and evaluations are cached between runs.
+# Formatting and evaluation of every host, then a real build of the x86_64
+# ones, on pushes to master and on PRs. Runs on home-server's host runner
+# (`nix` label, hosts/home-server/forgejo-runner.nix), which shares the system
+# store, so inputs, evaluations and builds are cached between runs, and the
+# built closures are served to the laptop by harmonia
+# (hosts/home-server/harmonia.nix, https://cache.agrshv.dev).
 name: check
 
 on:
@@ -21,5 +23,37 @@ jobs:
       # yamlfmt; see treefmt.nix).
       - run: nix fmt -- --ci
       - run: nix flake check --no-build --all-systems
+      - if: always()
+        run: rm -rf "${CI_SSH_DIR:-/nonexistent}"
+
+  # drake (aarch64) is left out: this box can't build for it natively, and
+  # drake builds its few own packages on deploy.
+  build:
+    needs: check
+    runs-on: nix
+    strategy:
+      matrix:
+        host: [work-laptop, home-server]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.forgejo/actions/private-inputs
+        with:
+          ssh-key: ${{ secrets.INPUTS_SSH_KEY }}
+      # On master the result is kept as a GC root in the runner's state
+      # directory (one per host, replaced by the next master build), so the
+      # weekly nix.gc on home-server leaves the cached closure alone. PR builds
+      # get no root: their paths stay until the next GC, long enough for the
+      # merge's master build to pick them up.
+      - env:
+          HOST: ${{ matrix.host }}
+          KEEP: ${{ github.event_name == 'push' }}
+        run: |
+          attr=".#nixosConfigurations.$HOST.config.system.build.toplevel"
+          if [ "$KEEP" = true ]; then
+            mkdir -p "$HOME/cache-roots"
+            nix build "$attr" --print-build-logs --out-link "$HOME/cache-roots/$HOST"
+          else
+            nix build "$attr" --print-build-logs --no-link
+          fi
       - if: always()
         run: rm -rf "${CI_SSH_DIR:-/nonexistent}"
