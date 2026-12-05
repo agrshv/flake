@@ -100,10 +100,16 @@ in
         and issues. Open MRs with the `gitlab-mr` skill: every MR links its Asana task.
       - Personal repos (this flake included) live on the home Forgejo,
         git.agrshv.dev: `origin` is `ssh://forgejo@git.agrshv.dev/agrshv/<repo>.git`.
-        Use `tea --login git.agrshv.dev` for PRs, issues and CI (`tea actions runs
-        list` / `logs`), `tea api` for the rest. GitHub copies are read-only push
-        mirrors (Forgejo overwrites them): never push or open PRs there; `gh` is
-        for upstream contributions only.
+        Use `tea` for PRs, issues and CI (`tea actions runs list` / `logs`),
+        `tea api` for the rest; `--login git.agrshv.dev` goes after the
+        subcommand (`tea issues list --login git.agrshv.dev`), never before it.
+        GitHub copies are read-only push mirrors (Forgejo overwrites them): never
+        push or open PRs there; `gh` is for upstream contributions only.
+      - Forgejo issues are the memory shared between sessions in personal repos,
+        as Asana is for work: use the `forgejo-issue` skill to load the issue
+        before multi-session work and to record progress in it, and
+        `forgejo-sweep` to close issues whose PRs are all merged. Issues are in
+        English.
       - Asana tasks are written in Russian (title and description), whatever
         language the conversation is in. Technical names (GitLab, Terraform,
         service names, MR numbers) stay as they are.
@@ -434,6 +440,129 @@ in
         checked after merge; in Travel Infrastructure Tasks, a task waiting
         on that check goes to **Тестируется**.
       - Last open subtask completed: say so, and offer to complete the parent.
+    '';
+
+    skills.forgejo-issue = ''
+      ---
+      name: forgejo-issue
+      description: Use a Forgejo issue on git.agrshv.dev as memory that carries over between sessions in personal repos. Load it before starting multi-session work, and record progress, decisions and next steps in it while working. Use when I say "continue", "where were we" or name an issue in a personal repo, when starting work that won't fit in one session, and before finishing a turn that moved such work forward.
+      ---
+
+      # Forgejo issue as memory between sessions
+
+      The personal-repo counterpart of `asana-task`. A new session knows
+      nothing about earlier ones; the issue is where that knowledge lives.
+      Applies to repos whose `origin` is on git.agrshv.dev. Issues are in
+      English.
+
+      Every `tea` command takes `--login git.agrshv.dev` after the
+      subcommand, and runs from the repo so `tea` finds it (or pass
+      `--repo agrshv/<repo>`).
+
+      ## 1. Load the issue before starting work
+
+      Stop at the first hit:
+      1. An issue number or URL I gave you.
+      2. `#N` references in the branch's commits (`git log <default>..HEAD`)
+         or in its open PR (`tea pulls list --login git.agrshv.dev`).
+      3. An open issue matching the work: `tea issues list --login git.agrshv.dev`
+         (add `--keyword <word>` to narrow it). Confirm the match with me.
+
+      Read it with `tea issues <N> --login git.agrshv.dev --comments`. Before
+      doing anything, tell me in two or three lines where things stand,
+      based on the description, its checklist and the latest comments.
+
+      No issue, and the work will span several sessions or leaves follow-ups?
+      Offer to create one rather than creating it unasked. One-PR changes
+      don't need an issue.
+
+      ### Creating an issue
+
+      - Title: sentence case, no trailing period, what is to be achieved
+        (e.g. `Router and drake follow-ups from the first inventory`).
+      - Description: the background and the current approach in a few
+        sentences, then the plan as a Markdown checklist (`- [ ] …`) when
+        there is more than one step.
+      - `tea issues create --login git.agrshv.dev --title "<title>" --description "$(cat <file>)"`,
+        with the description written to a file in the scratchpad.
+
+      Tell me its number and URL.
+
+      ## 2. Keep it up to date
+
+      Write when something happens that the next session would need to know,
+      not after every step:
+
+      - **Comment** for things that happened: a PR opened or merged, an apply,
+        deploy or switch done, something found while debugging, a decision and
+        why it was made.
+        `tea comments add <N> --login git.agrshv.dev "<body>"`.
+      - **Description** holds the current state and the checklist. Edit it when
+        it stops being true and keep what is already there; tick checklist
+        items as they are done; don't append a running log to it. Fetch the
+        raw body first (`tea api --login git.agrshv.dev repos/agrshv/<repo>/issues/<N> | jq -r .body`;
+        `tea issues <N>` renders it and loses the Markdown), edit it in a
+        scratchpad file, then `tea issues edit <N> --login git.agrshv.dev --description-file <file>`.
+      - **PRs** reference the issue in their description: `Closes #N` when the
+        PR finishes it, `Part of #N` otherwise.
+
+      Before ending a turn in which the work moved forward and nothing has
+      been recorded yet, add one comment: what was done and what comes next.
+      Say in your reply what you wrote to the issue.
+
+      Never put secrets, tokens, passwords, sops-decrypted values or private
+      keys in an issue; name the secret and where it lives instead.
+
+      ## 3. Closing
+
+      Every PR is merged and nothing is left (no switch, deploy, apply or
+      check still pending): close it with
+      `tea issues close <N> --login git.agrshv.dev`, unless a `Closes #N` PR
+      already did. If something remains, ask first.
+    '';
+
+    skills.forgejo-sweep = ''
+      ---
+      name: forgejo-sweep
+      description: Find my open Forgejo issues on git.agrshv.dev whose PRs are all merged (or which are otherwise finished) and close them. Use when I ask to clean up, sweep, sync or check the status of my personal-repo issues or PRs.
+      ---
+
+      # Close Forgejo issues whose work is finished
+
+      ## 1. Collect the issues
+
+      `tea api --login git.agrshv.dev "repos/issues/search?state=open&type=issues&created=true&limit=50"`
+      lists my open issues across repos (follow `page=` until empty). Use
+      `jq` to keep `number`, `title`, `repository.full_name`, `body`,
+      `updated_at`, `html_url`. For each, read its comments:
+      `tea api --login git.agrshv.dev repos/<owner>/<repo>/issues/<N>/comments`.
+
+      ## 2. Find each issue's PRs
+
+      - PR URLs and `#N` references in the body and comments.
+      - PRs in the same repo whose body mentions `#<issue>`:
+        `tea api --login git.agrshv.dev "repos/<owner>/<repo>/pulls?state=all&limit=50"`,
+        matched with `jq`.
+
+      For each PR: `merged` (true/false) and `state`.
+
+      ## 3. Classify
+
+      - **Done**: at least one PR, all merged (or closed in favour of a merged
+        one), every checklist item ticked, and the latest comments mention
+        nothing left (a switch, deploy, apply or check).
+      - **Done, but something is left**: all PRs merged, yet unticked items or
+        the last comments mention remaining work. Don't close; list what is
+        left.
+      - **Open**: an open PR, or no PR and no sign of completion.
+
+      ## 4. Close
+
+      Show me the table (repo, issue, PRs and their state, verdict) and ask
+      before closing anything. On my go, for each Done issue add a comment
+      naming the merged PRs, then close it:
+      `tea api --login git.agrshv.dev -X PATCH repos/<owner>/<repo>/issues/<N> -f state=closed`.
+      Report what was closed and what was left open, and why.
     '';
 
     skills.asana-sweep = ''
