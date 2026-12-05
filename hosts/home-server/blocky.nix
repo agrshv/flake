@@ -101,6 +101,16 @@ in
       # sources. LAN clients without NetBird couldn't reach it before either.
       customDNS.mapping."git.agrshv.dev" = "100.78.44.236";
 
+      # Names only the router knows (router.lan, its static entries) and
+      # reverse lookups on the LAN go to the router. NetBird clients resolve
+      # everything through blocky, even at home, so without this they lose
+      # router.lan — which the infra repo's mikrotik stack connects to.
+      # blocky reaches the router over the LAN wherever the client is.
+      conditional.mapping = {
+        "lan" = "192.168.88.1";
+        "88.168.192.in-addr.arpa" = "192.168.88.1";
+      };
+
       caching = {
         minTime = "5m";
         prefetching = true;
