@@ -8,12 +8,15 @@
   # harmonia signs on the fly with the key below; its public half is in the
   # laptop's trusted keys (../common/desktop.nix).
   #
-  # Signing key, created once (public half printed last, goes in desktop.nix):
-  #   nix key generate-secret --key-name cache.agrshv.dev-1 > sk
-  #   printf 'harmonia:\n    sign-key: %s\n' "$(cat sk)" \
+  # Signing key (public half printed last, goes in desktop.nix). Bump the -N
+  # suffix on every new key, so old and new can't be confused anywhere:
+  #   sk=$(nix key generate-secret --key-name cache.agrshv.dev-2)
+  #   printf 'harmonia:\n    sign-key: %s\n' "$sk" \
   #     | sops --filename-override secrets/harmonia.yaml -e \
   #         --input-type yaml --output-type yaml /dev/stdin > secrets/harmonia.yaml
-  #   nix key convert-secret-to-public < sk; shred -u sk
+  #   printf '%s' "$sk" | nix key convert-secret-to-public; unset sk
+  # -1 was encrypted to the pre-post-quantum keys, which home-server no longer
+  # has, so it couldn't be decrypted and was replaced by -2.
   sops.secrets."harmonia/sign-key" = {
     sopsFile = ../../secrets/harmonia.yaml;
     restartUnits = [ "harmonia.service" ];
