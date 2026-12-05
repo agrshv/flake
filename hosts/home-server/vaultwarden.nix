@@ -1,19 +1,20 @@
-{ config, ... }:
-{
+_: {
   # Vaultwarden — Rust reimplementation of the Bitwarden server, compatible with
   # the official clients (browser extension, mobile, CLI). Deliberately NOT
   # behind Authelia forward-auth: the clients talk to /api and /identity
   # directly and can't follow an interactive login redirect, so the vault's own
   # authentication is the gate. The country gate in ./nginx.nix still applies.
   #
-  # The /admin panel is unlocked by ADMIN_TOKEN, which comes from sops. Generate
-  # the Argon2 PHC string vaultwarden expects with
+  # The /admin panel is off: without ADMIN_TOKEN vaultwarden disables it, so
+  # there's no internet-facing login beyond the vault's own. It's only needed
+  # to create or invite accounts (signups and invitations are off). To use it
+  # once, temporarily put the Argon2 PHC string from
   #   nix shell nixpkgs#vaultwarden -c vaultwarden hash
-  # and store the result in secrets/home-server.yaml as `vaultwarden/env`:
-  #   ADMIN_TOKEN='$argon2id$v=19$m=65540,t=3,p=4$...'
-  # Drop the key entirely to disable the admin panel. SMTP_* can go in the same
-  # file later to turn on invite / password-hint mail.
-  sops.secrets."vaultwarden/env".restartUnits = [ "vaultwarden.service" ];
+  # into secrets/home-server.yaml as `vaultwarden/env`
+  # (ADMIN_TOKEN='$argon2id$...'), wire it back up with
+  #   sops.secrets."vaultwarden/env".restartUnits = [ "vaultwarden.service" ];
+  #   services.vaultwarden.environmentFile = config.sops.secrets."vaultwarden/env".path;
+  # deploy, do the job, then remove all three again.
 
   services.vaultwarden = {
     enable = true;
@@ -32,13 +33,11 @@
     # vhost is hand-rolled below like every other service on the box.
     domain = "vault.agrshv.dev";
 
-    environmentFile = config.sops.secrets."vaultwarden/env".path;
-
     config = {
       ROCKET_ADDRESS = "127.0.0.1";
       ROCKET_PORT = 8222;
-      # Invite-only. Create the first account from /admin, then flip
-      # INVITATIONS_ALLOWED if you want existing users to invite others.
+      # Invite-only: new accounts go through a temporarily re-enabled /admin
+      # (above), or flip INVITATIONS_ALLOWED so existing users can invite.
       SIGNUPS_ALLOWED = false;
       INVITATIONS_ALLOWED = false;
       # No SMTP wired up yet, so a hint would have nowhere to go.
