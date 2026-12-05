@@ -57,11 +57,14 @@
 
   disko.devices.disk.main.device = "/dev/disk/by-id/ata-Apacer_AST280_480GB_0E4080B001124";
 
-  # home-server decrypts with its own SSH host key, so no human identity has to
-  # live on the box (see .sops.yaml for the derived age recipient). /etc/ssh is
-  # in the restic path set precisely so this survives a rebuild.
+  # home-server decrypts with its own key, so no human identity has to live on
+  # the box: a post-quantum age key generated on it (`age-keygen -pq`), next to
+  # the SSH-host-key-derived one until secrets/home-server.yaml is rekeyed (see
+  # .sops.yaml). sops-nix fails if keyFile is missing, so create it before
+  # deploying. Both paths are in the restic set so they survive a rebuild.
   sops = {
     defaultSopsFile = ../../secrets/home-server.yaml;
+    age.keyFile = "/var/lib/sops-nix/key.txt";
     age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
   };
 

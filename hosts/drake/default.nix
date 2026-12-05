@@ -24,11 +24,14 @@
     inputs.jobscout.nixosModules.default
   ];
 
-  # Same scheme as home-server: the host decrypts with its own SSH host key
-  # (see .sops.yaml for the derived age recipient). A reinstall must carry
-  # /etc/ssh across (--extra-files) or re-derive the recipient.
+  # Same scheme as home-server: the host decrypts with a post-quantum age key
+  # generated on the box (`age-keygen -pq`), next to the SSH-host-key-derived
+  # one until secrets/drake.yaml is rekeyed (see .sops.yaml). sops-nix fails if
+  # keyFile is missing, so create it before deploying, and carry it across a
+  # reinstall (--extra-files, INSTALL.md) or re-add its recipient.
   sops = {
     defaultSopsFile = ../../secrets/drake.yaml;
+    age.keyFile = "/var/lib/sops-nix/key.txt";
     age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
   };
 
