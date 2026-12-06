@@ -45,6 +45,7 @@
     ./redis.nix
     ./renovate.nix
     ./restic.nix
+    ./router-backup.nix
     ./searx.nix
     ./seerr.nix
     ./slskd.nix

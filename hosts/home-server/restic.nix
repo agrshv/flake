@@ -85,6 +85,9 @@ in
       "/var/lib/bulwark" # admin config + password hash from the setup wizard
       # Runner state; its uuid is in ./forgejo-runner.nix and its token in sops.
       "/var/lib/private/forgejo-runner"
+      # The MikroTik's nightly exports, its SSH key and pinned host key
+      # (./router-backup.nix).
+      "/var/lib/private/router-backup"
       "/root" # anything left out-of-band; service creds now live in sops
       "/etc/ssh" # host keys — Forgejo clone URLs pin them
       "/var/lib/sops-nix" # post-quantum age key — sops decrypts with it
