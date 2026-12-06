@@ -13,6 +13,9 @@
     mutableUserSettings = false;
     mutableUserTasks = false;
     package = pkgs-unstable.zed-editor;
+    # gopls shells out to `go` (module loading, `go list`, vet), so the
+    # toolchain has to be on Zed's PATH. Scoped to Zed rather than home.packages.
+    extraPackages = [ pkgs.go ];
     userKeymaps = [
       {
         # ctrl-tab cycles tabs in visible left-to-right order instead of Zed's
@@ -125,6 +128,9 @@
         formatter.language_server.name = "ruff";
         code_actions_on_format."source.organizeImports.ruff" = true;
       };
+      # Go support is built into Zed, but it fetches gopls with `go install`
+      # into ~/.local/share/zed; use the Nix one instead.
+      lsp.gopls.binary.path = lib.getExe pkgs.gopls;
       lsp.package-version-server.binary.path = "${lib.getExe pkgs.package-version-server}";
       lsp.yaml-language-server = {
         binary.path = "${lib.getExe pkgs.yaml-language-server}";
