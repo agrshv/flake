@@ -74,7 +74,7 @@
       extra-trusted-public-keys = [
         "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
         "nkl-sofka.cachix.org-1:hLg9frFNJynrxe7SSBb/p6pbawlpZmG10bw+wLsTufw="
-        "cache.agrshv.dev-1:5dBS7oqRnGD9zP1CEZBggQ5ilnjPvNEAizLOf9jA39k="
+        "cache.agrshv.dev-2:7yh2f8z6Y6hxRM7oYjY69cyJ1mO8X8vT8vIvjzQOR3Q="
       ];
       # cache.agrshv.dev resolves to a NetBird address. With NetBird down the
       # connect would hang for curl's default (minutes) before nix gives up
