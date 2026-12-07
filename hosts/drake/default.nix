@@ -73,10 +73,14 @@
 
   time.timeZone = "UTC";
 
-  # Login/sudo password hash, as on home-server. With mutableUsers it only
-  # applies at user creation; the live box got the same password via passwd
-  # right after this secret was minted. Plaintext: Bitwarden, "drake sudo".
-  sops.secrets."user/hashed-password".neededForUsers = true;
+  # Login/sudo password hash, shared with home-server (secrets/users.yaml, see
+  # ../home-server/default.nix). With mutableUsers it only applies at user
+  # creation; the live box gets it via `passwd`. Plaintext: Bitwarden,
+  # "agrshv login".
+  sops.secrets."user/hashed-password" = {
+    sopsFile = ../../secrets/users.yaml;
+    neededForUsers = true;
+  };
 
   users.users.${me.user} = {
     isNormalUser = true;

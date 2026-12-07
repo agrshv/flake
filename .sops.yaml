@@ -50,6 +50,16 @@ creation_rules:
           - *personal_key
           - *home_server
 
+  # The login password hash shared by the servers (user/hashed-password, one
+  # password everywhere). Its own file because common.yaml is personal-key
+  # only, and the servers must read it to create the user.
+  - path_regex: secrets/users\.yaml$
+    key_groups:
+      - age:
+          - *personal_key
+          - *home_server
+          - *drake
+
   - path_regex: secrets/drake\.yaml$
     key_groups:
       - age:
