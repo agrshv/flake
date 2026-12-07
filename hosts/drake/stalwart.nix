@@ -15,6 +15,42 @@ let
   # The uid/gid the OCI container ran as, which owns the store. Pinned so the
   # move to the native service needs no chown and going back stays a revert.
   id = 2000;
+
+  # Upstream's release binary, not nixpkgs' stalwart_1. 1.x stamps the store
+  # with the edition that created it, and this one came from the Docker
+  # image, i.e. the AGPL3/SEL edition; nixpkgs builds the AGPL-only edition,
+  # which refuses it ("created by the Stalwart AGPL3/SEL edition and cannot
+  # be opened by this edition"). nixpkgs' SEL variant
+  # (stalwart_1.override { stalwartEnterprise = true; }) is unfree, so not
+  # cached, and drake (2 cores, 11 GB) would compile all of Stalwart itself.
+  # Static musl build: nothing to patch. Bump version and hash together
+  # (hash = the release's .sha256 asset, as SRI).
+  stalwart = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+    pname = "stalwart-bin";
+    version = "1.2.3";
+    src = pkgs.fetchurl {
+      url = "https://github.com/stalwartlabs/stalwart/releases/download/v${finalAttrs.version}/stalwart-aarch64-unknown-linux-musl.tar.gz";
+      hash = "sha256-Nwq+nLqNg0vNzRTpZApk+VNs+6nkV0VDjbgaRkP7Ogw=";
+    };
+    sourceRoot = ".";
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 stalwart $out/bin/stalwart
+      runHook postInstall
+    '';
+    dontStrip = true;
+    meta = {
+      description = "Stalwart mail and collaboration server (upstream AGPL3/SEL binary)";
+      homepage = "https://stalw.art";
+      license = [
+        lib.licenses.agpl3Only
+        lib.licenses.stalwart
+      ];
+      sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
+      platforms = [ "aarch64-linux" ];
+      mainProgram = "stalwart";
+    };
+  });
 in
 {
   # nixpkgs' module can't run 1.x yet: vendored from NixOS/nixpkgs#552103
@@ -35,7 +71,7 @@ in
 
   services.stalwart = {
     enable = true;
-    package = pkgs.stalwart_1;
+    package = stalwart;
     # The module was first enabled here on 26.11; anything from 26.05 on
     # names the user, unit and state directory "stalwart".
     stateVersion = "26.11";
@@ -48,6 +84,9 @@ in
     # origin, and changing its host invalidates every registered passkey.
     url = "https://mail.agrshv.dev";
   };
+
+  # The SEL licence is unfree in nixpkgs; allow exactly this package.
+  nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "stalwart-bin";
 
   users.users.stalwart.uid = id;
   users.groups.stalwart.gid = id;
