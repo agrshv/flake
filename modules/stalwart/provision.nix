@@ -32,6 +32,16 @@ in
       example = 300;
       description = "Timeout after this many seconds.";
     };
+    # local: authenticate with an API key instead of the fallback admin.
+    apiKeyFile = lib.mkOption {
+      type = lib.types.nullOr lib.types.path;
+      default = null;
+      description = ''
+        File holding a Stalwart API key to provision with, instead of the
+        fallback administrator. Loaded as a systemd credential, so it can be
+        root-only.
+      '';
+    };
 
     singletons = lib.mkOption {
       type = lib.types.lazyAttrsOf lib.types.json;
@@ -175,8 +185,9 @@ in
           message = "<option>services.stalwart.provision</option> requires <option>services.stalwart.enable</option> to be true";
         }
         {
-          assertion = stalwart.admin.enable;
-          message = "<option>services.stalwart.provision</option> requires <option>services.stalwart.admin.enable</option> to be true";
+          # local: or an API key
+          assertion = stalwart.admin.enable || cfg.apiKeyFile != null;
+          message = "<option>services.stalwart.provision</option> requires <option>services.stalwart.admin.enable</option> to be true, or <option>services.stalwart.provision.apiKeyFile</option>";
         }
         {
           assertion = lib.versionAtLeast stalwart.package.version "0.16";
@@ -194,26 +205,36 @@ in
         bindsTo = [ "stalwart.service" ];
         serviceConfig = {
           Type = "oneshot";
-          LoadCredential = config.systemd.services.stalwart.serviceConfig.LoadCredential;
+          # local: plus the API key
+          LoadCredential =
+            config.systemd.services.stalwart.serviceConfig.LoadCredential
+            ++ lib.optional (cfg.apiKeyFile != null) "provision-api-key:${cfg.apiKeyFile}";
           TimeoutSec = lib.mkIf (cfg.timeout != null) cfg.timeout;
 
           # stalwart does not currently notify systemd that it has started
           # see https://github.com/stalwartlabs/stalwart/pull/2383
           ExecStart = pkgs.writeShellScript "stalwart-provision" ''
             while :; do
-              for url in ${lib.join " " (map lib.escapeShellArg cfg.urls)}; do
+              # local: strip a trailing slash (`//healthz/live` is a 404, and
+              # the loop would spin forever); authenticate with the API key
+              # when one is set.
+              for url in ${lib.join " " (map (u: lib.escapeShellArg (lib.removeSuffix "/" u)) cfg.urls)}; do
                 if ${pkgs.curl}/bin/curl --fail $url/healthz/live &>/dev/null; then
                   echo "connection to $url succeeded, attempting to provision onto it"
-                  STALWART_URL=$url STALWART_PASSWORD=`systemd-creds cat ${stalwart.admin.username}` ${lib.getExe cfg.package} apply --file ${sorted}
+                  ${
+                    if cfg.apiKeyFile != null then
+                      "STALWART_URL=$url STALWART_TOKEN=`systemd-creds cat provision-api-key`"
+                    else
+                      "STALWART_URL=$url STALWART_USER=${lib.escapeShellArg stalwart.admin.username} STALWART_PASSWORD=`systemd-creds cat ${stalwart.admin.username}`"
+                  } ${lib.getExe cfg.package} apply --file ${sorted}
                   exit
                 fi
                 sleep 0.25
               done
             done
           '';
-          Environment = [
-            "STALWART_USER=${lib.escapeShellArg stalwart.admin.username}"
-          ];
+          # local: STALWART_USER moved into ExecStart (the CLI rejects it next
+          # to an API key)
         };
       };
     }
