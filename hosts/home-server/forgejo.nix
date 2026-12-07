@@ -47,6 +47,11 @@
         # or flip ENABLE_INTERNAL_SIGNIN back.
         ENABLE_INTERNAL_SIGNIN = false;
         ENABLE_BASIC_AUTHENTICATION = false;
+        # Registers Forgejo's mail notifier, which is also what emails failed
+        # Actions jobs (see mailer below), not only issue/PR notifications.
+        # To get only the job failures: user Settings → Account → Email
+        # notifications → "Only on mention" (only "Disabled" stops those).
+        ENABLE_NOTIFY_MAIL = true;
       };
       repository = {
         FORCE_PRIVATE = true;
