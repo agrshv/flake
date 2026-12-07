@@ -10,7 +10,8 @@ let
   # When importing a new snapshot: sets and lists come out as maps
   # ({"x": true}, {"0": ...}) and must be arrays for the checker, and an
   # unset expression ({"else": "", "match": []}) is exported but rejected on
-  # write ("Invalid value for property") — leave such fields out.
+  # write ("Invalid value for property") — leave such fields out. Likewise
+  # AcmeProvider.contact comes out as "mailto:…" but must be a bare address.
   objects = lib.importJSON ./stalwart-provision/objects.json;
   singletons = lib.importJSON ./stalwart-provision/singletons.json;
 
