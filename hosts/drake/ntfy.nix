@@ -53,10 +53,13 @@
     ];
   };
 
-  # Failure alerts for every unit come from ../common/ntfy-alerts.nix; drake
-  # publishes to its own server over loopback, so they never depend on the
-  # certificate or the firewall.
+  # Unit failures go through Alertmanager like every alert (the UnitFailed
+  # rule in ./monitoring.nix). The direct handler is kept only for units that
+  # opt in — alert-path-check, which reports a broken Alertmanager path and
+  # so can't rely on it. It publishes over loopback, so it never depends on
+  # the certificate or the firewall.
   ntfyAlerts = {
+    allServices = false;
     url = "http://127.0.0.1:2586/alerts";
     environmentFile = config.sops.secrets."ntfy/env".path;
   };

@@ -73,15 +73,14 @@
     gnupg.sshKeyPaths = [ ];
   };
 
-  # Failure alerts for every unit (../common/ntfy-alerts.nix), published to
-  # drake's ntfy over its public HTTPS endpoint — its loopback listener is only
-  # reachable from drake itself. `ntfy/env` holds NTFY_TOKEN=<token>, the same
-  # write token drake's own alerts use.
+  # Unit failures here are alerted from drake: node_exporter's systemd
+  # collector, the UnitFailed rule and Alertmanager (../drake/monitoring.nix).
+  # If drake itself is down, healthchecks.io notices. No direct handler.
+  ntfyAlerts.enable = false;
+
+  # NTFY_TOKEN=<token> for the services' own notifications (not alerts):
+  # ./paperless.nix and ./albums-1001.nix publish to drake's ntfy with it.
   sops.secrets."ntfy/env" = { };
-  ntfyAlerts = {
-    url = "https://ntfy.agrshv.dev:2443/alerts";
-    environmentFile = config.sops.secrets."ntfy/env".path;
-  };
 
   nixpkgs.config.allowUnfree = true;
 
