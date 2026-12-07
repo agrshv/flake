@@ -37,12 +37,18 @@ in
     #   restic/repository : repo URL, e.g.
     #       "s3:https://s3.us-west-004.backblazeb2.com/my-bucket/home-server"
     #       (use the endpoint host B2 shows for the bucket; region varies)
-    #   restic/password   : the repo encryption password
-    #   restic/env        : S3 creds — the B2 application key, e.g.
+    #   restic/password   : the repo encryption password, this host's own
+    #   restic/env        : S3 creds — this host's own B2 application key, e.g.
     #                         AWS_ACCESS_KEY_ID=<keyID>
     #                         AWS_SECRET_ACCESS_KEY=<applicationKey>
-    # Keep an off-box copy of restic/password: recovering the box needs it
-    # before sops can be of any help.
+    # The key is restricted to the bucket and the `home-server/` prefix, with
+    # listBuckets,listFiles,readFiles,writeFiles and no deleteFiles (made with
+    # `b2 key create`; the web UI's "Read and Write" includes delete). Over S3,
+    # restic only hides files, so a compromised host can hide its backups but
+    # not destroy them: the bucket's lifecycle keeps hidden versions 90 days,
+    # and the Backblaze account (2FA) can un-hide them.
+    # Keep an off-box copy of all three (Bitwarden, "home-server restic"):
+    # recovering the box needs them before sops can be of any help.
     repositoryFile = config.sops.secrets."restic/repository".path;
     passwordFile = config.sops.secrets."restic/password".path;
     environmentFile = config.sops.secrets."restic/env".path;
@@ -79,8 +85,12 @@ in
       "/var/lib/bulwark" # admin config + password hash from the setup wizard
       # Runner state; its uuid is in ./forgejo-runner.nix and its token in sops.
       "/var/lib/private/forgejo-runner"
+      # The MikroTik's nightly exports, its SSH key and pinned host key
+      # (./router-backup.nix).
+      "/var/lib/private/router-backup"
       "/root" # anything left out-of-band; service creds now live in sops
-      "/etc/ssh" # host keys — Forgejo clone URLs pin them AND sops decrypts with them
+      "/etc/ssh" # host keys — Forgejo clone URLs pin them
+      "/var/lib/sops-nix" # post-quantum age key — sops decrypts with it
       "/var/lib/nixos" # uid/gid maps — restored files must land on the same numeric ids
     ];
 
@@ -122,10 +132,15 @@ in
       systemctl start ${sqliteServices}
     '';
 
+    # Time-based, not count-based: restic's "Security considerations in
+    # append-only mode" — a host that can add snapshots could push junk ones
+    # to make --keep-daily N drop the real ones; --keep-within-* keeps both
+    # (and skips future-dated snapshots). The hosts' B2 keys can't delete
+    # anyway: prune only hides, and the bucket keeps hidden versions 90 days.
     pruneOpts = [
-      "--keep-daily 7"
-      "--keep-weekly 5"
-      "--keep-monthly 12"
+      "--keep-within-daily 7d"
+      "--keep-within-weekly 35d"
+      "--keep-within-monthly 12m"
       # One-off snapshots of data taken off the box, kept until deleted by
       # hand (`restic-home-server forget <id>`). So far: /var/lib/romm, the
       # ROMs and saves left when RomM was removed (2026-12).

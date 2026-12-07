@@ -50,6 +50,7 @@ let
     "prowlarr.agrshv.dev"
     "bazarr.agrshv.dev"
     "qbittorrent.agrshv.dev"
+    "cache.agrshv.dev" # harmonia (./harmonia.nix)
   ];
 
   # Vhosts deliberately outside both gates.

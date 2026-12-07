@@ -9,9 +9,10 @@
   services.restic.backups.drake = {
     initialize = true;
 
-    # Same B2 bucket and credentials as home-server (see its restic.nix for
-    # the format), under the /drake prefix, and the same repo password — one
-    # thing to keep off-box (Bitwarden) for disaster recovery.
+    # Same B2 bucket and secret layout as home-server (see its restic.nix),
+    # under the `drake/` prefix, but with its own no-delete B2 key restricted
+    # to that prefix and its own repo password: a compromised drake can't
+    # read or touch home-server's backups. Off-box copy: Bitwarden, "drake restic".
     repositoryFile = config.sops.secrets."restic/repository".path;
     passwordFile = config.sops.secrets."restic/password".path;
     environmentFile = config.sops.secrets."restic/env".path;
@@ -23,7 +24,8 @@
       "/var/lib/stalwart-migrate" # migration state: rollback needs it
       "/var/lib/netbird" # peer identity: keeps the overlay address across reinstalls
       "/var/lib/private/jobscout" # seen ads and his applied/skipped labels (DynamicUser, so the real path)
-      "/etc/ssh" # host keys — sops decrypts with them
+      "/etc/ssh" # host keys — known_hosts pins them
+      "/var/lib/sops-nix" # post-quantum age key — sops decrypts with it
       "/var/lib/nixos" # uid/gid maps
       "/root"
     ];
@@ -41,10 +43,11 @@
       systemctl start podman-stalwart.service
     '';
 
+    # Time-based retention, as on home-server (see the reasoning there).
     pruneOpts = [
-      "--keep-daily 7"
-      "--keep-weekly 5"
-      "--keep-monthly 12"
+      "--keep-within-daily 7d"
+      "--keep-within-weekly 35d"
+      "--keep-within-monthly 12m"
     ];
 
     # Verify the repo after each run: structural check + a random 5% of pack

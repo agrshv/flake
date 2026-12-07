@@ -66,16 +66,17 @@ in
       '';
     }
     (lib.mkIf hasSecrets {
-      sops.secrets = lib.genAttrs [ "restic/repository" "restic/password" "restic/env" "ntfy/env" ] (_: {
+      sops.secrets = lib.genAttrs [ "restic/repository" "restic/password" "restic/env" ] (_: {
         sopsFile = secretsFile;
       });
 
       # Only this backup alerts: a laptop has plenty of units that fail
       # harmlessly (offline at boot, devices unplugged), unlike the servers.
+      # Pushed to drake's Alertmanager over NetBird (no token: NetBird's
+      # policies admit the laptop as an admin), like every other alert.
       ntfyAlerts = {
         allServices = false; # only this backup, see restic-backups-<host> below
-        url = "https://ntfy.agrshv.dev:2443/alerts";
-        environmentFile = config.sops.secrets."ntfy/env".path;
+        alertmanagerUrl = "http://drake.netbird.cloud:9093";
       };
 
       systemd.services.restic-home-snapshot = {
@@ -93,12 +94,18 @@ in
         initialize = true;
 
         # secrets/desktop.yaml, same format as home-server's (see its restic.nix):
-        #   restic/repository : "s3:https://<b2 s3 endpoint>/<bucket>/<host>"
-        #   restic/password   : repo password — keep a copy in Bitwarden too
-        #   restic/env        : AWS_ACCESS_KEY_ID=… / AWS_SECRET_ACCESS_KEY=… of a
-        #                       B2 application key of its own, so a stolen laptop
-        #                       can be revoked without touching the servers' key
-        #   ntfy/env          : NTFY_TOKEN=… (the write token the servers use)
+        #   restic/repository : "s3:https://<b2 s3 endpoint>/<bucket>/laptop" —
+        #                       `laptop`, not the hostname: it must sit under the
+        #                       prefix its B2 key is restricted to
+        #   restic/password   : repo password, the laptop's own
+        #   restic/env        : AWS_ACCESS_KEY_ID=… / AWS_SECRET_ACCESS_KEY=… of the
+        #                       `restic-laptop` B2 key: bucket + `laptop/` prefix,
+        #                       no deleteFiles (restic only hides; the bucket keeps
+        #                       hidden versions 90 days). A stolen laptop is revoked
+        #                       without touching the servers' keys
+        # (secrets/desktop.yaml's old ntfy/env is unused since alerts go
+        # through Alertmanager; drop it on the next edit of that file.)
+        # Off-box copy of the restic values: Bitwarden, "laptop restic".
         repositoryFile = config.sops.secrets."restic/repository".path;
         passwordFile = config.sops.secrets."restic/password".path;
         environmentFile = config.sops.secrets."restic/env".path;
@@ -143,10 +150,11 @@ in
         # Don't let a lid close cut an upload short.
         inhibitsSleep = true;
 
+        # Time-based retention, as on the servers (see home-server's restic.nix).
         pruneOpts = [
-          "--keep-daily 7"
-          "--keep-weekly 5"
-          "--keep-monthly 12"
+          "--keep-within-daily 7d"
+          "--keep-within-weekly 35d"
+          "--keep-within-monthly 12m"
         ];
         checkOpts = [ "--read-data-subset=5%" ];
 

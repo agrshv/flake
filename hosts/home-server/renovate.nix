@@ -10,8 +10,10 @@ in
 {
   # Renovate for the repos on the home Forgejo (issue agrshv/flake#4). It runs
   # as the `renovate` bot user and only touches repos that have a
-  # renovate.json (requireConfig, no onboarding PRs): add the file and give
-  # the bot write access to opt a repo in. Failed runs alert through
+  # renovate.json (requireConfig, no onboarding PRs). To opt a repo in, add a
+  # renovate.json that extends the shared preset
+  # (`{"extends": ["local>agrshv/renovate-config"]}`, see that repo's
+  # README) and give the bot write access. Failed runs alert through
   # ../common/ntfy-alerts.nix like every other unit.
   #
   # ── Setup (once) ──────────────────────────────────────────────────────────
@@ -25,8 +27,9 @@ in
   #        --access-token-scopes write:repository,write:issue,read:user,read:organization
   #    → sops secrets/home-server.yaml: renovate: forgejo-token: <printed token>
   # 2. Access: add `renovate` as a collaborator with write on each repo it
-  #    manages (flake to start) and read on the private flake inputs
-  #    (flake-work, jobscout).
+  #    manages (flake, jobscout, resume), read on the shared preset
+  #    (renovate-config) and read on the private flake inputs (flake-work).
+  #    Keep it off infra: its PR workflow gets the cloud credentials.
   # 3. GitHub token: fine-grained, public repositories read-only, no
   #    permissions. Renovate looks up every `github:` input and action there;
   #    unauthenticated it hits the 60/hour limit.
@@ -58,12 +61,18 @@ in
       config.nix.package
       pkgs.openssh
     ];
-    environment = {
-      GIT_SSH_COMMAND = "ssh -i /run/credentials/renovate.service/ssh-key -o IdentitiesOnly=yes -o UserKnownHostsFile=${knownHosts}";
-      # `import <nixpkgs>`-style evaluation, as for the runner's host jobs.
-      NIX_PATH = builtins.concatStringsSep ":" config.nix.nixPath;
-    };
     settings = {
+      # Renovate runs `nix flake update` with a scrubbed environment (HOME,
+      # PATH, LANG and a few of its own), so service-level `environment`
+      # never reaches it: without these, ssh can't find the key or the pinned
+      # host key and the private inputs fail with "Host key verification
+      # failed". customEnvVariables is added to every child process; the
+      # Forgejo/GitHub tokens stay out of them (unlike exposeAllEnv).
+      customEnvVariables = {
+        GIT_SSH_COMMAND = "ssh -i /run/credentials/renovate.service/ssh-key -o IdentitiesOnly=yes -o UserKnownHostsFile=${knownHosts}";
+        # `import <nixpkgs>`-style evaluation, as for the runner's host jobs.
+        NIX_PATH = builtins.concatStringsSep ":" config.nix.nixPath;
+      };
       platform = "forgejo";
       endpoint = "https://git.agrshv.dev/api/v1";
       gitAuthor = "Renovate Bot <renovate@agrshv.dev>";

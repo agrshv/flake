@@ -29,6 +29,7 @@
     ./bulwark.nix
     ./forgejo.nix
     ./forgejo-runner.nix
+    ./harmonia.nix
     ./hardening.nix
     ./dufs.nix
     ./immich.nix
@@ -44,6 +45,7 @@
     ./redis.nix
     ./renovate.nix
     ./restic.nix
+    ./router-backup.nix
     ./searx.nix
     ./seerr.nix
     ./slskd.nix
@@ -57,23 +59,28 @@
 
   disko.devices.disk.main.device = "/dev/disk/by-id/ata-Apacer_AST280_480GB_0E4080B001124";
 
-  # home-server decrypts with its own SSH host key, so no human identity has to
-  # live on the box (see .sops.yaml for the derived age recipient). /etc/ssh is
-  # in the restic path set precisely so this survives a rebuild.
+  # home-server decrypts with its own key, so no human identity has to live on
+  # the box: a post-quantum age key generated on it (`age-keygen -pq`, see
+  # .sops.yaml). sops-nix fails if keyFile is missing; /var/lib/sops-nix is in
+  # the restic set so it survives a rebuild.
   sops = {
     defaultSopsFile = ../../secrets/home-server.yaml;
-    age.sshKeyPaths = [ "/etc/ssh/ssh_host_ed25519_key" ];
+    age.keyFile = "/var/lib/sops-nix/key.txt";
+    # sops-nix imports the SSH host keys by default (ed25519 as age, RSA as
+    # GPG). Neither is a recipient any more: off, so a re-added classical
+    # recipient fails loudly instead of quietly working.
+    age.sshKeyPaths = [ ];
+    gnupg.sshKeyPaths = [ ];
   };
 
-  # Failure alerts for every unit (../common/ntfy-alerts.nix), published to
-  # drake's ntfy over its public HTTPS endpoint — its loopback listener is only
-  # reachable from drake itself. `ntfy/env` holds NTFY_TOKEN=<token>, the same
-  # write token drake's own alerts use.
+  # Unit failures here are alerted from drake: node_exporter's systemd
+  # collector, the UnitFailed rule and Alertmanager (../drake/monitoring.nix).
+  # If drake itself is down, healthchecks.io notices. No direct handler.
+  ntfyAlerts.enable = false;
+
+  # NTFY_TOKEN=<token> for the services' own notifications (not alerts):
+  # ./paperless.nix and ./albums-1001.nix publish to drake's ntfy with it.
   sops.secrets."ntfy/env" = { };
-  ntfyAlerts = {
-    url = "https://ntfy.agrshv.dev:2443/alerts";
-    environmentFile = config.sops.secrets."ntfy/env".path;
-  };
 
   nixpkgs.config.allowUnfree = true;
 
