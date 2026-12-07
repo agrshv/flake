@@ -18,7 +18,7 @@ jobs:
   check:
     runs-on: nix
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/private-inputs
         with:
           ssh-key: ${{ secrets.INPUTS_SSH_KEY }}
@@ -38,7 +38,7 @@ jobs:
       matrix:
         host: [work-laptop, home-server]
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/private-inputs
         with:
           ssh-key: ${{ secrets.INPUTS_SSH_KEY }}

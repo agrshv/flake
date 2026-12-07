@@ -4,8 +4,11 @@ self-hosted-runner:
   labels:
     - nix
     - docker
-# Forgejo-only workflow keys actionlint doesn't know.
+# Forgejo-only syntax actionlint doesn't know: workflow keys, and actions
+# given by full URL (every `uses:` names its host, so it doesn't depend on
+# DEFAULT_ACTIONS_URL and Renovate looks up updates on that same host).
 paths:
   .forgejo/workflows/*.yml:
     ignore:
       - 'unexpected key "enable-email-notifications" for "workflow" section'
+      - 'specifying action "https://[^"]+" in invalid format'
