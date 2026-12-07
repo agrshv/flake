@@ -7,9 +7,17 @@
   # The nginx country gate trusts the 100.78.0.0/16 overlay (see ./nginx.nix),
   # so a client stuck at NeedsLogin also costs you that access path.
   #
-  # The key must be a **reusable** one (NetBird dashboard → Setup Keys). A
-  # one-off key is consumed by the first registration, and any later boot that
-  # needs to re-register would fail.
+  # The key (NetBird dashboard → Setup Keys) only matters when this host has to
+  # register from scratch, i.e. /var/lib/netbird is gone; otherwise the
+  # existing peer identity logs in. Its settings:
+  #   • reusable, unlimited uses: a one-off key is consumed by the first
+  #     registration, and a later re-registration would fail;
+  #   • never expires: an expired key fails exactly when it is needed, silently;
+  #   • ephemeral off: an ephemeral peer is deleted while it is offline;
+  #   • no auto-assigned groups: agrshv/infra (netbird/groups.tf) sets this
+  #     peer's groups by peer ID. A fresh registration gets a new ID, so update
+  #     local.peers.home_server there and apply.
+  # Revoking a key doesn't disconnect peers that already registered with it.
   #
   # No `login.systemdDependencies` entry despite what the option's example
   # suggests: sops.useSystemdActivation is false here, so there is no
