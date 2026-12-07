@@ -29,7 +29,7 @@ in
   #   overrideProxyTrustedNetworks = 127.0.0.1/32 so it reads the PROXY header.
   #   Listener-level on purpose: the global proxyTrustedNetworks would demand a
   #   PROXY header on every loopback connection to every listener (SMTP too).
-  #   Restart podman-stalwart, then deploy: nginx can't bind :443 until
+  #   Restart stalwart, then deploy: nginx can't bind :443 until
   #   Stalwart lets go of it, and a failed activation rolls the deploy back.
   # ────────────────────────────────────────────────────────────────────────────
 
