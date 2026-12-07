@@ -2,10 +2,17 @@
 {
   sops.secrets = {
     "acme/env".restartUnits = [ "acme-ntfy.agrshv.dev.service" ];
-    # NTFY_AUTH_USERS / NTFY_AUTH_TOKENS (declarative auth db entries) plus
-    # NTFY_TOKEN, which only the ntfy-alert@ (../common/ntfy-alerts.nix) and
-    # ntfy-ok@ units use. The user password's plaintext lives in Bitwarden ("drake ntfy").
+    # The server's own: NTFY_AUTH_USERS / NTFY_AUTH_TOKENS (declarative auth
+    # db entries). Users: `agrshv` (admin, the phone; password in Bitwarden,
+    # "drake ntfy") and one write-only publisher per host, `drake` and
+    # `home-server` (random password nobody keeps; they publish with their
+    # token). Read only by ntfy itself, never by a publisher.
     "ntfy/env".restartUnits = [ "ntfy-sh.service" ];
+    # NTFY_TOKEN=<the `drake` user's token>, for everything on this host that
+    # publishes: Alertmanager (./monitoring.nix), ntfy-alert@ / ntfy-ok@
+    # below, jobscout (./jobscout.nix). Only Alertmanager runs long enough to
+    # need a restart; the others are oneshots that read it on every run.
+    "ntfy/publish-env".restartUnits = [ "alertmanager.service" ];
   };
 
   # DNS-01 via the drake-wide ACME defaults in ./nginx.nix. ntfy keeps its own
@@ -32,7 +39,15 @@
       # Except UnifiedPush: app servers
       # publish to the phone's random up<id> topics without credentials. They
       # may only write; reading still takes the admin user.
-      auth-access = [ "*:up*:write-only" ];
+      # The publishers (see ntfy/env above) may only write, and only to their
+      # own topics, so a leaked token can't read anything or spam elsewhere.
+      auth-access = [
+        "*:up*:write-only"
+        "drake:alerts:write-only"
+        "drake:jobs:write-only"
+        "home-server:documents:write-only"
+        "home-server:albums:write-only"
+      ];
       # Lets the iOS app get instant delivery from a self-hosted server.
       upstream-base-url = "https://ntfy.sh";
     };
@@ -61,7 +76,7 @@
   ntfyAlerts = {
     allServices = false;
     url = "http://127.0.0.1:2586/alerts";
-    environmentFile = config.sops.secrets."ntfy/env".path;
+    environmentFile = config.sops.secrets."ntfy/publish-env".path;
   };
 
   # Success pings stay opt-in per unit, e.g.
@@ -70,7 +85,7 @@
     description = "ntfy success ping: %i";
     serviceConfig = {
       Type = "oneshot";
-      EnvironmentFile = config.sops.secrets."ntfy/env".path;
+      EnvironmentFile = config.sops.secrets."ntfy/publish-env".path;
     };
     scriptArgs = "%i";
     script = ''

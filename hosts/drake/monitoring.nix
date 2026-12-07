@@ -234,8 +234,9 @@ in
     # `admins` and `servers` reach drake on ports other than 443/2443.
     listenAddress = "0.0.0.0";
     port = 9093;
-    # Provides NTFY_TOKEN, substituted into the config below with envsubst.
-    environmentFile = config.sops.secrets."ntfy/env".path;
+    # Provides NTFY_TOKEN (the `drake` publisher, ./ntfy.nix), substituted
+    # into the config below with envsubst.
+    environmentFile = config.sops.secrets."ntfy/publish-env".path;
     # Single instance: no HA gossip listener on *:9094.
     extraFlags = [ "--cluster.listen-address=" ];
     configuration = {
