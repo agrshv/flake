@@ -5,6 +5,9 @@
 # built closures are served to the laptop by harmonia
 # (hosts/home-server/harmonia.nix, https://cache.agrshv.dev).
 name: check
+# Email the person who triggered a failed run (the repo owner for scheduled
+# runs); see the mailer in hosts/home-server/forgejo.nix.
+enable-email-notifications: true
 
 on:
   push:
