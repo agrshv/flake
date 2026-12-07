@@ -280,10 +280,6 @@
         "description": "Global queue quota",
         "enable": true,
         "key": [],
-        "match": {
-          "else": "",
-          "match": []
-        },
         "messages": 100000,
         "size": 10737418240
       }

@@ -920,10 +920,6 @@
       "else": "'Automated Message'",
       "match": []
     },
-    "defaultReturnPath": {
-      "else": "",
-      "match": []
-    },
     "dkimSignDomain": {
       "else": "system('domain')",
       "match": []

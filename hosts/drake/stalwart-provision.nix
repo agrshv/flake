@@ -6,6 +6,11 @@ let
   # rotates them), roles (Stalwart's defaults, extended by upgrades), the
   # spam-filter ruleset (shipped and updated by Stalwart) and the store
   # backends (config.json). IDs are ours: "#<id>" references another object.
+  #
+  # When importing a new snapshot: sets and lists come out as maps
+  # ({"x": true}, {"0": ...}) and must be arrays for the checker, and an
+  # unset expression ({"else": "", "match": []}) is exported but rejected on
+  # write ("Invalid value for property") — leave such fields out.
   objects = lib.importJSON ./stalwart-provision/objects.json;
   singletons = lib.importJSON ./stalwart-provision/singletons.json;
 
