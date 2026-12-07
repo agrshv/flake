@@ -123,7 +123,7 @@ in
           # sops secret (PAPERLESS_SOCIALACCOUNT_PROVIDERS).
           client_id = "paperless";
           client_name = "Paperless";
-          client_secret = "$pbkdf2-sha512$310000$rjFqfKx9a/CWX/nQLDsHvA$S6CPbYtQLa4ZeGYfhIAWuvUvuZ3l60Gwm2khgQvvozh9QCKq.2JonueFo7TWmB4vDrygpw34JzAln4pv5ND82g";
+          client_secret = "$pbkdf2-sha512$310000$poZYG6vjDlvJNC3OQORJmw$s5t0MzahwSvjENaan0at4iBCqNs6uxyR40ybvKTodVpjh0QW8Tp2JZCjvAVA.WdznSRIXCSrTc4ciAIqlWtloA";
           public = false;
           authorization_policy = "two_factor";
           require_pkce = true;
