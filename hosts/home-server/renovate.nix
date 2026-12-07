@@ -58,12 +58,18 @@ in
       config.nix.package
       pkgs.openssh
     ];
-    environment = {
-      GIT_SSH_COMMAND = "ssh -i /run/credentials/renovate.service/ssh-key -o IdentitiesOnly=yes -o UserKnownHostsFile=${knownHosts}";
-      # `import <nixpkgs>`-style evaluation, as for the runner's host jobs.
-      NIX_PATH = builtins.concatStringsSep ":" config.nix.nixPath;
-    };
     settings = {
+      # Renovate runs `nix flake update` with a scrubbed environment (HOME,
+      # PATH, LANG and a few of its own), so service-level `environment`
+      # never reaches it: without these, ssh can't find the key or the pinned
+      # host key and the private inputs fail with "Host key verification
+      # failed". customEnvVariables is added to every child process; the
+      # Forgejo/GitHub tokens stay out of them (unlike exposeAllEnv).
+      customEnvVariables = {
+        GIT_SSH_COMMAND = "ssh -i /run/credentials/renovate.service/ssh-key -o IdentitiesOnly=yes -o UserKnownHostsFile=${knownHosts}";
+        # `import <nixpkgs>`-style evaluation, as for the runner's host jobs.
+        NIX_PATH = builtins.concatStringsSep ":" config.nix.nixPath;
+      };
       platform = "forgejo";
       endpoint = "https://git.agrshv.dev/api/v1";
       gitAuthor = "Renovate Bot <renovate@agrshv.dev>";
