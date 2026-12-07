@@ -7,7 +7,7 @@
       "acmeprovider-letsencrypt": {
         "challengeType": "Dns01",
         "contact": [
-          "mailto:letsencrypt@agrshv.dev"
+          "letsencrypt@agrshv.dev"
         ],
         "description": "https://acme-v02.api.letsencrypt.org/directory (3571381185)",
         "directory": "https://acme-v02.api.letsencrypt.org/directory",
