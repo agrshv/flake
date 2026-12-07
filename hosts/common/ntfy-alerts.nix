@@ -37,13 +37,27 @@ in
       description = "Whether to install the ntfy-alert@ handler at all.";
     };
     url = lib.mkOption {
-      type = lib.types.str;
+      type = lib.types.nullOr lib.types.str;
+      default = null;
       example = "https://ntfy.agrshv.dev:2443/alerts";
-      description = "ntfy publish URL, topic included.";
+      description = "ntfy publish URL, topic included. Set this or alertmanagerUrl.";
     };
     environmentFile = lib.mkOption {
-      type = lib.types.str;
-      description = "File providing NTFY_TOKEN=<access token> for the publish.";
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      description = "File providing NTFY_TOKEN=<access token>; needed with url only.";
+    };
+    alertmanagerUrl = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "http://drake.netbird.cloud:9093";
+      description = ''
+        Alertmanager to push failures to instead of ntfy (drake's, over
+        NetBird: ../drake/monitoring.nix). They arrive as events
+        (source="push"): grouped and silenceable like every other alert, but
+        without a "resolved" message. No token: Alertmanager listens on the
+        NetBird interface only, and NetBird's policies decide who reaches it.
+      '';
     };
     allServices = lib.mkOption {
       type = lib.types.bool;
@@ -56,6 +70,17 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    assertions = [
+      {
+        assertion = (cfg.url == null) != (cfg.alertmanagerUrl == null);
+        message = "ntfyAlerts: set exactly one of url and alertmanagerUrl.";
+      }
+      {
+        assertion = cfg.url == null || cfg.environmentFile != null;
+        message = "ntfyAlerts: url needs an environmentFile with NTFY_TOKEN.";
+      }
+    ];
+
     systemd.packages = lib.optional cfg.allServices dropins;
 
     # The instance (%i) is the failed unit's name without the .service suffix.
@@ -65,6 +90,8 @@ in
       after = [ "network-online.target" ];
       serviceConfig = {
         Type = "oneshot";
+      }
+      // lib.optionalAttrs (cfg.environmentFile != null) {
         EnvironmentFile = cfg.environmentFile;
       };
       scriptArgs = "%i";
@@ -82,14 +109,33 @@ in
         status=$(${pkgs.systemd}/bin/systemctl status --no-pager -n 12 "$1" 2>&1 | tail -12 || true)
         # A failure at boot can come before the network is fully usable, and
         # one lost alert is the failure mode this exists to prevent: retry.
-        ${pkgs.curl}/bin/curl -fsS -m 15 --retry 5 --retry-delay 5 --retry-connrefused \
-          -H "Authorization: Bearer $NTFY_TOKEN" \
-          -H "Title: $1 failed on ${config.networking.hostName}" \
-          -H "Priority: high" \
-          -H "Tags: rotating_light" \
-          -d "$status" \
-          ${cfg.url}
-      '';
+      ''
+      + (
+        if cfg.alertmanagerUrl != null then
+          ''
+            # An event, not a state: it ends by itself after 12 h, and the
+            # source="push" route doesn't send "resolved" for it.
+            ${pkgs.jq}/bin/jq -n \
+              --arg unit "$1.service" --arg host ${config.networking.hostName} --arg status "$status" \
+              --arg ends "$(${pkgs.coreutils}/bin/date -u -d '+12 hours' +%Y-%m-%dT%H:%M:%SZ)" \
+              '[{labels: {alertname: "UnitFailed", host: $host, name: $unit, source: "push"},
+                 annotations: {summary: "\($unit) failed on \($host)", description: $status},
+                 endsAt: $ends}]' \
+            | ${pkgs.curl}/bin/curl -fsS -m 15 --retry 5 --retry-delay 5 --retry-connrefused \
+                -H "Content-Type: application/json" --data-binary @- \
+                ${cfg.alertmanagerUrl}/api/v2/alerts
+          ''
+        else
+          ''
+            ${pkgs.curl}/bin/curl -fsS -m 15 --retry 5 --retry-delay 5 --retry-connrefused \
+              -H "Authorization: Bearer $NTFY_TOKEN" \
+              -H "Title: $1 failed on ${config.networking.hostName}" \
+              -H "Priority: high" \
+              -H "Tags: rotating_light" \
+              -d "$status" \
+              ${cfg.url}
+          ''
+      );
     };
   };
 }
