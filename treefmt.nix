@@ -35,6 +35,9 @@
   };
 
   settings = {
+    # Vendored verbatim from NixOS/nixpkgs#552103 (agrshv/flake#49): kept
+    # byte-identical so it diffs cleanly against upstream until it merges.
+    global.excludes = [ "modules/stalwart/*" ];
     # sops-encrypted; their layout is sops' to write.
     formatter.yamlfmt.excludes = [ "secrets/*" ];
     # Declares the Forgejo runner's custom labels (`runs-on: nix`).
