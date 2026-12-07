@@ -10,8 +10,10 @@ in
 {
   # Renovate for the repos on the home Forgejo (issue agrshv/flake#4). It runs
   # as the `renovate` bot user and only touches repos that have a
-  # renovate.json (requireConfig, no onboarding PRs): add the file and give
-  # the bot write access to opt a repo in. Failed runs alert through
+  # renovate.json (requireConfig, no onboarding PRs). To opt a repo in, add a
+  # renovate.json that extends the shared preset
+  # (`{"extends": ["local>agrshv/renovate-config"]}`, see that repo's
+  # README) and give the bot write access. Failed runs alert through
   # ../common/ntfy-alerts.nix like every other unit.
   #
   # ── Setup (once) ──────────────────────────────────────────────────────────
@@ -25,8 +27,9 @@ in
   #        --access-token-scopes write:repository,write:issue,read:user,read:organization
   #    → sops secrets/home-server.yaml: renovate: forgejo-token: <printed token>
   # 2. Access: add `renovate` as a collaborator with write on each repo it
-  #    manages (flake to start) and read on the private flake inputs
-  #    (flake-work, jobscout).
+  #    manages (flake, jobscout, resume), read on the shared preset
+  #    (renovate-config) and read on the private flake inputs (flake-work).
+  #    Keep it off infra: its PR workflow gets the cloud credentials.
   # 3. GitHub token: fine-grained, public repositories read-only, no
   #    permissions. Renovate looks up every `github:` input and action there;
   #    unauthenticated it hits the 60/hour limit.

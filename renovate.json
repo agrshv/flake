@@ -1,32 +1,4 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
-  "timezone": "Asia/Almaty",
-  "semanticCommits": "enabled",
-  "nix": {
-    "enabled": true
-  },
-  "lockFileMaintenance": {
-    "description": "Refresh every flake input's pinned commit (nix flake update): the nix manager has no per-input commit bumps, only this.",
-    "enabled": true,
-    "schedule": ["before 9am on monday"],
-    "semanticCommitType": "chore",
-    "semanticCommitScope": "flake",
-    "commitMessageAction": "update",
-    "commitMessageTopic": "inputs"
-  },
-  "packageRules": [
-    {
-      "description": "Release-channel upgrades of inputs pinned to a channel (nixpkgs nixos-26.11 → nixos-27.05): their own PR, never automatic.",
-      "matchManagers": ["nix"],
-      "groupName": "nixpkgs release",
-      "schedule": ["before 9am on monday"]
-    },
-    {
-      "description": "SHA-pinned actions in .forgejo/workflows: one weekly PR.",
-      "matchManagers": ["github-actions"],
-      "groupName": "actions",
-      "schedule": ["before 9am on monday"]
-    }
-  ]
+  "extends": ["local>agrshv/renovate-config"]
 }
