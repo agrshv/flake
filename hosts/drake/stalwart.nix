@@ -21,7 +21,15 @@ in
   # (see ../../modules/stalwart) until it merges. agrshv/flake#49 tracks it.
   disabledModules = [ "${modulesPath}/services/mail/stalwart.nix" ];
   imports = [
-    ../../modules/stalwart
+    # Without its meta: meta.doc adds stalwart.md's sections to the NixOS
+    # manual, whose build rejects anchors missing from nixpkgs' redirects.json
+    # (the PR adds them there; a vendored copy can't).
+    (
+      let
+        vendored = import ../../modules/stalwart;
+      in
+      lib.setFunctionArgs (args: removeAttrs (vendored args) [ "meta" ]) (lib.functionArgs vendored)
+    )
     ../../modules/stalwart/provision.nix
   ];
 
