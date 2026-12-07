@@ -53,6 +53,7 @@ in
   # home-server is the thing that's down.
   #
   #   node_exporter (both hosts) ──scrape──> VictoriaMetrics ──> vmalert ──> Alertmanager ──> ntfy
+  #   laptop, infra CI ─────────────────push (/api/v2/alerts)──────────────────┘
   #   journald      (both hosts) ──upload──> VictoriaLogs
   #   Grafana reads both.
   #
@@ -62,8 +63,11 @@ in
   # Break-glass when home-server (and so Authelia) is down:
   #   ssh -L 3000:127.0.0.1:3000 drake  → http://localhost:3000, user admin,
   #   password from `ssh drake sudo cat /var/lib/grafana/admin-password`.
-  # Unit failures still alert directly through ../common/ntfy-alerts.nix; this
-  # adds history, search and the alerts that need it (expiry, staleness, disk).
+  # Every alert goes through Alertmanager (grouping, silences, resolved
+  # messages): unit failures on both hosts as a vmalert rule on node_exporter's
+  # systemd collector, the laptop's and infra CI's as pushed events. The one
+  # exception is alert-path-check below, which reports a broken alert path
+  # around it.
 
   monitoring.victoriaLogsUrl = "http://127.0.0.1:9428";
 
@@ -177,6 +181,20 @@ in
         ];
       }
       {
+        name = "units";
+        rules = [
+          {
+            # Any failed systemd unit on home-server or drake. A oneshot stays
+            # failed until its next successful run, a crash-looping service
+            # until its start limit lets go: both resolve by themselves.
+            alert = "UnitFailed";
+            expr = ''node_systemd_unit_state{state="failed"} == 1'';
+            for = "2m";
+            annotations.summary = "{{ $labels.name }} failed on {{ $labels.host }}";
+          }
+        ];
+      }
+      {
         name = "services";
         rules = [
           {
@@ -210,7 +228,11 @@ in
   # readable message. Same topic and token as the unit-failure alerts.
   services.prometheus.alertmanager = {
     enable = true;
-    listenAddress = "127.0.0.1";
+    # Loopback for vmalert, plus the NetBird interface for pushed alerts (the
+    # laptop, infra CI); the firewall below opens it on wt0 only. No auth of
+    # its own: NetBird's policies (infra repo, netbird/access.tf) let only
+    # `admins` and `servers` reach drake on ports other than 443/2443.
+    listenAddress = "0.0.0.0";
     port = 9093;
     # Provides NTFY_TOKEN, substituted into the config below with envsubst.
     environmentFile = config.sops.secrets."ntfy/env".path;
@@ -226,25 +248,40 @@ in
         group_wait = "30s";
         group_interval = "5m";
         repeat_interval = "12h";
+        routes = [
+          {
+            # Pushed events (laptop unit failures, infra CI drift) carry a
+            # fixed endsAt: their "resolved" would only mean the time ran out.
+            matchers = [ ''source="push"'' ];
+            receiver = "ntfy-events";
+          }
+        ];
       };
-      receivers = [
-        {
-          name = "ntfy";
-          webhook_configs = [
-            {
-              url = "http://127.0.0.1:2586/alerts?template=alertmanager&priority=high&tags=chart_with_upwards_trend";
-              send_resolved = true;
-              http_config.authorization.credentials = "$NTFY_TOKEN";
-            }
-          ];
-        }
-      ];
+      receivers =
+        let
+          ntfy = sendResolved: {
+            url = "http://127.0.0.1:2586/alerts?template=alertmanager&priority=high&tags=chart_with_upwards_trend";
+            send_resolved = sendResolved;
+            http_config.authorization.credentials = "$NTFY_TOKEN";
+          };
+        in
+        [
+          {
+            name = "ntfy";
+            webhook_configs = [ (ntfy true) ];
+          }
+          {
+            name = "ntfy-events";
+            webhook_configs = [ (ntfy false) ];
+          }
+        ];
     };
   };
 
   # Alerts travel vmalert -> Alertmanager -> ntfy, so a break there would be
   # silent. Check it from outside that path: a failing check fails this unit,
-  # and ../common/ntfy-alerts.nix posts unit failures to ntfy directly.
+  # and this unit (the only one; see ./ntfy.nix) posts its failure to ntfy
+  # directly through ../common/ntfy-alerts.nix.
   #
   # That still leaves drake itself: if it dies, the whole alerting stack and
   # ntfy die with it and nothing says so. So the check also reports to
@@ -261,6 +298,7 @@ in
   systemd.services.alert-path-check = {
     description = "Check that vmalert and Alertmanager can deliver alerts";
     after = [ "victoriametrics.service" ];
+    onFailure = [ "ntfy-alert@%N.service" ];
     path = [
       pkgs.curl
       pkgs.jq
@@ -374,8 +412,11 @@ in
     done
   '';
 
-  # VictoriaLogs ingest from home-server.
-  networking.firewall.interfaces.wt0.allowedTCPPorts = [ 9428 ];
+  # VictoriaLogs ingest from home-server; Alertmanager for pushed alerts.
+  networking.firewall.interfaces.wt0.allowedTCPPorts = [
+    9428
+    9093
+  ];
 
   security.acme.certs."grafana.agrshv.dev".reloadServices = [ "nginx.service" ];
   sops.secrets."acme/env".restartUnits = [ "acme-grafana.agrshv.dev.service" ];

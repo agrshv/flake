@@ -142,7 +142,7 @@ in
           # ./miniflux.nix — plaintext secret in sops `miniflux/oidc-secret`.
           client_id = "miniflux";
           client_name = "Miniflux";
-          client_secret = "$pbkdf2-sha512$310000$02Zi50U7.EZj7QUQhvMYUQ$vSGOFM34OI0WEt/9LZko3m628cpn38z9xIbBPWf/D0s9mmri6EPiLgX3svZYIuwYzDNxzH9YzfAMa4bpDX.y/w";
+          client_secret = "$pbkdf2-sha512$310000$o6FgIU5uHKjzgJZA49zfcA$ngstpVkITxiJao.PT6YiRG1/1K7.hWHv580mTLCrs5j1iPiCMmEfAh8Xrbadybaatuy4qn9MNIzp/P2.OrE0UQ";
           public = false;
           authorization_policy = "two_factor";
           require_pkce = true;
@@ -159,7 +159,7 @@ in
           # ./immich.nix — plaintext secret in sops `immich/oidc-secret`.
           client_id = "immich";
           client_name = "Immich";
-          client_secret = "$pbkdf2-sha512$310000$T9rj/bBHUWtT3hCBZaXJ7A$.9nNAnEVRT/kIX90uciOGsyyHztWJeT4nqg0oW/AEckKcV2cALzb5GWfaTnvh5WIHZhoC6vdayoXmYPdbFV8gw";
+          client_secret = "$pbkdf2-sha512$310000$S5vt.wjsXrnFKpYfHP9Tag$odwkAd3AoWcGAqla3JntV6TTBGuYgThj3cfleBXqnM3kCBJXGzlOyvaEJ69TKyigrObYh22Fl7QJ2app65Lraw";
           public = false;
           authorization_policy = "two_factor";
           redirect_uris = [

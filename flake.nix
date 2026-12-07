@@ -44,6 +44,9 @@
     # to its own pinned nixpkgs, so overriding it forces a from-source rebuild
     # (cache miss). Track the `cachix` branch to stay on cached commits.
     noctalia.url = "github:noctalia-dev/noctalia/cachix";
+    # Luciole, noctalia's file manager and FileChooser portal. Same cache
+    # rule as noctalia: no follows, track the `cachix` branch.
+    luciole.url = "github:noctalia-dev/luciole/cachix";
     # No binary cache behind this one, so it builds from source either way;
     # follow ours rather than fetch a third nixpkgs just for the greeter.
     noctalia-greeter = {
@@ -182,6 +185,7 @@
                 users.${me.user}.imports = [
                   ./home.nix
                   inputs.noctalia.homeModules.default
+                  inputs.luciole.homeModules.default
                   inputs.work.homeModules.default
                   inputs.ncalayer.homeModules.default
                 ];

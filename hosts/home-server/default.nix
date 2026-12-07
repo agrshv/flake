@@ -45,6 +45,7 @@
     ./redis.nix
     ./renovate.nix
     ./restic.nix
+    ./router-backup.nix
     ./searx.nix
     ./seerr.nix
     ./slskd.nix
@@ -72,15 +73,14 @@
     gnupg.sshKeyPaths = [ ];
   };
 
-  # Failure alerts for every unit (../common/ntfy-alerts.nix), published to
-  # drake's ntfy over its public HTTPS endpoint — its loopback listener is only
-  # reachable from drake itself. `ntfy/env` holds NTFY_TOKEN=<token>, the same
-  # write token drake's own alerts use.
+  # Unit failures here are alerted from drake: node_exporter's systemd
+  # collector, the UnitFailed rule and Alertmanager (../drake/monitoring.nix).
+  # If drake itself is down, healthchecks.io notices. No direct handler.
+  ntfyAlerts.enable = false;
+
+  # NTFY_TOKEN=<token> for the services' own notifications (not alerts):
+  # ./paperless.nix and ./albums-1001.nix publish to drake's ntfy with it.
   sops.secrets."ntfy/env" = { };
-  ntfyAlerts = {
-    url = "https://ntfy.agrshv.dev:2443/alerts";
-    environmentFile = config.sops.secrets."ntfy/env".path;
-  };
 
   nixpkgs.config.allowUnfree = true;
 
@@ -124,13 +124,17 @@
   # The login/sudo password hash, decrypted with the host key before user
   # creation (neededForUsers → lands under /run/secrets-for-users). With
   # mutableUsers (the default) it only applies when the user is *created*, i.e.
-  # on a fresh install — a live host keeps whatever `passwd` last set. The
-  # plaintext lives in Bitwarden ("home-server sudo"); deploy-rs asks for it
-  # (interactiveSudo) on every deploy. NB: a reinstall must restore
-  # /etc/ssh first (see restic.nix) or no sops secret decrypts, this one
-  # included — the user is then created passwordless (SSH key still works;
-  # fix with a root console + `passwd`).
-  sops.secrets."user/hashed-password".neededForUsers = true;
+  # on a fresh install — a live host keeps whatever `passwd` last set. One
+  # password for every host: the hash is in secrets/users.yaml (shared with
+  # drake), the plaintext in Bitwarden ("agrshv login"); after a change, run
+  # `passwd` on each host too. deploy-rs asks for it (interactiveSudo) on
+  # every deploy. NB: a reinstall must restore /var/lib/sops-nix first or no
+  # sops secret decrypts, this one included — the user is then created
+  # passwordless (SSH key still works; fix with a root console + `passwd`).
+  sops.secrets."user/hashed-password" = {
+    sopsFile = ../../secrets/users.yaml;
+    neededForUsers = true;
+  };
 
   users.users.${me.user} = {
     isNormalUser = true;

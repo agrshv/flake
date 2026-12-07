@@ -6,7 +6,7 @@
 }:
 let
   # The runner "home-server" created in Forgejo (see Registration below).
-  runnerUuid = "477cc1fd-d822-4e12-97e9-47866759f1e3";
+  runnerUuid = "09ecddc2-a4e6-400c-b12c-fa5ebc4753e7";
 in
 {
   # Forgejo Actions runner (forgejo-runner, the maintained `act` fork). Registers

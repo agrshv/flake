@@ -66,16 +66,17 @@ in
       '';
     }
     (lib.mkIf hasSecrets {
-      sops.secrets = lib.genAttrs [ "restic/repository" "restic/password" "restic/env" "ntfy/env" ] (_: {
+      sops.secrets = lib.genAttrs [ "restic/repository" "restic/password" "restic/env" ] (_: {
         sopsFile = secretsFile;
       });
 
       # Only this backup alerts: a laptop has plenty of units that fail
       # harmlessly (offline at boot, devices unplugged), unlike the servers.
+      # Pushed to drake's Alertmanager over NetBird (no token: NetBird's
+      # policies admit the laptop as an admin), like every other alert.
       ntfyAlerts = {
         allServices = false; # only this backup, see restic-backups-<host> below
-        url = "https://ntfy.agrshv.dev:2443/alerts";
-        environmentFile = config.sops.secrets."ntfy/env".path;
+        alertmanagerUrl = "http://drake.netbird.cloud:9093";
       };
 
       systemd.services.restic-home-snapshot = {
@@ -102,7 +103,8 @@ in
         #                       no deleteFiles (restic only hides; the bucket keeps
         #                       hidden versions 90 days). A stolen laptop is revoked
         #                       without touching the servers' keys
-        #   ntfy/env          : NTFY_TOKEN=… (the write token the servers use)
+        # (secrets/desktop.yaml's old ntfy/env is unused since alerts go
+        # through Alertmanager; drop it on the next edit of that file.)
         # Off-box copy of the restic values: Bitwarden, "laptop restic".
         repositoryFile = config.sops.secrets."restic/repository".path;
         passwordFile = config.sops.secrets."restic/password".path;

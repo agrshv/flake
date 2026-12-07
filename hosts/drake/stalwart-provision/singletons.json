@@ -1,0 +1,1160 @@
+{
+  "Asn": {
+    "@type": "Resource",
+    "allowInvalidCerts": false,
+    "asnUrls": [
+      "https://cdn.jsdelivr.net/npm/@ip-location-db/asn/asn-ipv4.csv",
+      "https://cdn.jsdelivr.net/npm/@ip-location-db/asn/asn-ipv6.csv"
+    ],
+    "geoUrls": [
+      "https://cdn.jsdelivr.net/npm/@ip-location-db/geolite2-geo-whois-asn-country/geolite2-geo-whois-asn-country-ipv4.csv",
+      "https://cdn.jsdelivr.net/npm/@ip-location-db/geolite2-geo-whois-asn-country/geolite2-geo-whois-asn-country-ipv6.csv"
+    ],
+    "httpAuth": {
+      "@type": "Unauthenticated"
+    },
+    "httpHeaders": {},
+    "maxSize": 104857600,
+    "refreshInterval": 86400000,
+    "timeout": 300000
+  },
+  "Authentication": {
+    "directoryId": null,
+    "maxApiKeys": 5,
+    "maxAppPasswords": 5,
+    "maxPasskeys": 10,
+    "maxPasswordLength": 128,
+    "minPasswordLength": 8,
+    "minPasswordStrength": "three",
+    "passwordDefaultExpiry": null,
+    "passwordHashAlgorithm": "argon2id"
+  },
+  "Cache": {
+    "accessTokens": 10485760,
+    "accounts": 16777216,
+    "contacts": 33554432,
+    "directoryRecipients": 2097152,
+    "directoryRecipientsTtl": 600000,
+    "dkimSignatures": 8388608,
+    "dnsIpv4": 2097152,
+    "dnsIpv6": 1048576,
+    "dnsMtaSts": 1048576,
+    "dnsMx": 2097152,
+    "dnsPtr": 1048576,
+    "dnsTlsa": 1048576,
+    "dnsTxt": 8388608,
+    "domainNames": 1048576,
+    "domainNamesNegative": 2097152,
+    "domains": 2097152,
+    "emailAddresses": 8388608,
+    "emailAddressesNegative": 2097152,
+    "events": 50331648,
+    "exchange": 33554432,
+    "externalPublicKeys": 16777216,
+    "files": 25165824,
+    "groupwareLarge": 536870912,
+    "groupwareLargeTtl": 3600000,
+    "httpAuth": 2097152,
+    "mailingLists": 2097152,
+    "messages": 335544320,
+    "messagesLarge": 536870912,
+    "messagesLargeTtl": 3600000,
+    "negativeTtl": 3600000,
+    "roles": 1048576,
+    "scheduling": 6291456,
+    "spamLookup": 6291456,
+    "swap": {
+      "@type": "Disabled"
+    },
+    "tenants": 1048576
+  },
+  "CalendarAlarm": {
+    "allowExternalRcpts": false,
+    "enable": true,
+    "fromAddress": null,
+    "fromName": "Stalwart Calendar",
+    "minTriggerInterval": 3600000,
+    "template": null
+  },
+  "CalendarScheduling": {
+    "autoAddInvitations": false,
+    "emailTemplate": null,
+    "enable": true,
+    "httpRsvpEnable": true,
+    "httpRsvpLinkExpiry": 7776000000,
+    "httpRsvpTemplate": null,
+    "httpRsvpUrl": null,
+    "maxItipSize": 524288,
+    "maxRecipients": 100
+  },
+  "Coordinator": {
+    "@type": "Disabled"
+  },
+  "DataRetention": {
+    "archiveDeletedAccountsFor": null,
+    "archiveDeletedContactsFor": null,
+    "archiveDeletedEmailsFor": null,
+    "archiveDeletedEventsFor": null,
+    "archiveDeletedFilesFor": null,
+    "archiveDeletedScriptsFor": null,
+    "backupCompression": "zstd",
+    "backupEncryptionKey": null,
+    "backupSchedule": {
+      "@type": "Daily",
+      "hour": 3,
+      "minute": 0
+    },
+    "backupTarget": {
+      "@type": "Disabled"
+    },
+    "backupVerify": "size",
+    "blobCleanupSchedule": {
+      "@type": "Daily",
+      "hour": 4,
+      "minute": 0
+    },
+    "dataCleanupSchedule": {
+      "@type": "Daily",
+      "hour": 2,
+      "minute": 0
+    },
+    "expungeSchedule": {
+      "@type": "Daily",
+      "hour": 0,
+      "minute": 0
+    },
+    "expungeSchedulingInboxAfter": 2592000000,
+    "expungeShareNotifyAfter": 2592000000,
+    "expungeSubmissionsAfter": 259200000,
+    "expungeTrashAfter": 2592000000,
+    "holdMetricsFor": 7776000000,
+    "holdMtaReportsFor": 2592000000,
+    "holdTracesFor": 2592000000,
+    "maxChangesHistory": 10000,
+    "metricsCollectionInterval": {
+      "@type": "Hourly",
+      "minute": 0
+    }
+  },
+  "DkimReportSettings": {
+    "dkimSignDomain": {
+      "else": "system('report_domain')",
+      "match": []
+    },
+    "fromAddress": {
+      "else": "'noreply-dkim@' + system('report_domain')",
+      "match": []
+    },
+    "fromName": {
+      "else": "'Report Subsystem'",
+      "match": []
+    },
+    "sendFrequency": {
+      "else": "[1, 1d]",
+      "match": []
+    },
+    "subject": {
+      "else": "'DKIM Authentication Failure Report'",
+      "match": []
+    }
+  },
+  "DmarcReportSettings": {
+    "aggregateContactInfo": {
+      "else": "false",
+      "match": []
+    },
+    "aggregateDkimSignDomain": {
+      "else": "system('report_domain')",
+      "match": []
+    },
+    "aggregateFromAddress": {
+      "else": "'noreply-dmarc@' + system('report_domain')",
+      "match": []
+    },
+    "aggregateFromName": {
+      "else": "'Report Subsystem'",
+      "match": []
+    },
+    "aggregateOrgName": {
+      "else": "system('report_domain')",
+      "match": []
+    },
+    "aggregateSendFrequency": {
+      "else": "disable",
+      "match": []
+    },
+    "failureDkimSignDomain": {
+      "else": "system('report_domain')",
+      "match": []
+    },
+    "failureFromAddress": {
+      "else": "'noreply-dmarc@' + system('report_domain')",
+      "match": []
+    },
+    "failureFromName": {
+      "else": "'Report Subsystem'",
+      "match": []
+    },
+    "failureSendFrequency": {
+      "else": "[1, 1d]",
+      "match": []
+    },
+    "failureSubject": {
+      "else": "'DMARC Authentication Failure Report'",
+      "match": []
+    },
+    "maxAggregateReportSize": {
+      "else": "5242880",
+      "match": []
+    }
+  },
+  "DnsResolver": {
+    "@type": "Cloudflare",
+    "attempts": 2,
+    "enableEdns": true,
+    "maxConcurrentRequests": 2,
+    "preserveIntermediates": true,
+    "tcpOnError": true,
+    "timeout": 5000,
+    "useTls": true
+  },
+  "DsnReportSettings": {
+    "dkimSignDomain": {
+      "else": "system('report_domain')",
+      "match": []
+    },
+    "fromAddress": {
+      "else": "'MAILER-DAEMON@' + system('report_domain')",
+      "match": []
+    },
+    "fromName": {
+      "else": "'Mail Delivery Subsystem'",
+      "match": []
+    }
+  },
+  "Email": {
+    "blobEncryptionKey": null,
+    "compressionAlgorithm": "lz4",
+    "defaultFolders": {},
+    "maxAttachmentSize": 50000000,
+    "maxFlagLength": 128,
+    "maxFlagsPerEmail": 100,
+    "maxHeaderCount": 5000,
+    "maxHeaderSize": 524288,
+    "maxIdentities": 20,
+    "maxMailboxDepth": 10,
+    "maxMailboxNameLength": 255,
+    "maxMailboxes": 250,
+    "maxMailboxesPerEmail": 100,
+    "maxMaskedAddresses": 5,
+    "maxMessageSize": 75000000,
+    "maxMessages": null,
+    "maxPublicKeys": 5,
+    "maxSubmissions": 500
+  },
+  "Encryption": {
+    "atRestEnable": true,
+    "discoveryProxy": null,
+    "gatewayEnable": false,
+    "gatewayEncryptSigned": true,
+    "gatewayHeaderProtection": "baseline",
+    "gatewayMethods": [
+      "openPgp",
+      "smime"
+    ],
+    "gatewayMinTrust": {
+      "else": "harvested",
+      "match": []
+    },
+    "gatewayOutbound": {
+      "else": "opportunistic",
+      "match": [
+        {
+          "if": "is_local_domain(rcpt_domain)",
+          "then": "disable"
+        }
+      ]
+    },
+    "harvestKeys": {
+      "else": "!is_local_domain(sender_domain)",
+      "match": []
+    },
+    "hkpServers": [],
+    "keyRefreshInterval": 86400000,
+    "maxCrlSize": 20000000,
+    "negativeCacheTtl": 86400000,
+    "sourceTimeout": 5000,
+    "useBundledRoots": true
+  },
+  "Enterprise": {
+    "apiKey": {
+      "@type": "None"
+    },
+    "licenseKey": {
+      "@type": "None"
+    },
+    "logo": null
+  },
+  "Exchange": {
+    "enable": false,
+    "ewsVersion": "exchange2016",
+    "maxDevices": 16,
+    "maxHeartbeat": 3540000,
+    "maxObjectSize": 262144,
+    "maxRequestSize": 52428800
+  },
+  "FileStorage": {
+    "blobEncryptionKey": null,
+    "compressionAlgorithm": "lz4",
+    "maxFiles": null,
+    "maxFolders": null,
+    "maxSize": 26214400
+  },
+  "Http": {
+    "allowedEndpoints": {
+      "else": "200",
+      "match": []
+    },
+    "clientIpSource": "peer",
+    "enableHsts": false,
+    "forwardedHops": 1,
+    "rateLimitAnonymous": {
+      "count": 100,
+      "period": 60000
+    },
+    "rateLimitAuthenticated": {
+      "count": 1000,
+      "period": 60000
+    },
+    "redirectRoot": "/account",
+    "responseHeaders": {},
+    "usePermissiveCors": true
+  },
+  "HttpForm": {
+    "defaultFromAddress": "postmaster@localhost",
+    "defaultName": "Anonymous",
+    "defaultSubject": "Contact form submission",
+    "deliverTo": [],
+    "enable": false,
+    "fieldEmail": null,
+    "fieldHoneyPot": null,
+    "fieldName": null,
+    "fieldSubject": null,
+    "maxSize": 102400,
+    "rateLimit": {
+      "count": 5,
+      "period": 3600000
+    },
+    "validateDomain": true
+  },
+  "Imap": {
+    "allowPlainTextAuth": false,
+    "anonymousTimeout": 60000,
+    "authenticatedTimeout": 1800000,
+    "compressionLevel": 6,
+    "enableCompression": true,
+    "idleTimeout": 1800000,
+    "maxAuthFailures": 3,
+    "maxConcurrentConnections": 16,
+    "maxMessagesPerCommand": 1000000,
+    "maxMessagesPerSave": 1000000,
+    "maxRequestSize": 52428800,
+    "maxUidBatches": 10000,
+    "minUidBatchSize": 500,
+    "rateLimit": {
+      "count": 2000,
+      "period": 60000
+    }
+  },
+  "Jmap": {
+    "eventSourceThrottle": 1000,
+    "maxChangesResults": 5000,
+    "maxConcurrentRequests": 4,
+    "maxConcurrentUploads": 4,
+    "maxGetResults": 500,
+    "maxMethodCalls": 16,
+    "maxPushAttempts": 3,
+    "maxPushSize": 4096,
+    "maxQueryResults": 5000,
+    "maxRequestSize": 10000000,
+    "maxSetObjects": 500,
+    "maxSignatureSize": 102400,
+    "maxSnippetResults": 100,
+    "maxSubscriptions": 15,
+    "maxUploadCount": 1000,
+    "maxUploadSize": 50000000,
+    "parseLimitContact": 10,
+    "parseLimitEmail": 10,
+    "parseLimitEvent": 10,
+    "pushAttemptWait": 60000,
+    "pushRequestTimeout": 10000,
+    "pushRetryWait": 1000,
+    "pushShardsTotal": 1,
+    "pushThrottle": 1000,
+    "pushVerifyTimeout": 60000,
+    "uploadQuota": 50000000,
+    "uploadTtl": 3600000,
+    "webPushContact": null,
+    "websocketHeartbeat": 60000,
+    "websocketThrottle": 1000,
+    "websocketTimeout": 600000
+  },
+  "Metadata": {
+    "dataTypes": [
+      "AddressBook",
+      "Calendar",
+      "CalendarEvent",
+      "ContactCard",
+      "Email",
+      "FileNode",
+      "Mailbox",
+      "SieveScript"
+    ],
+    "imapServerAdmin": null,
+    "imapServerComment": null,
+    "maxDepth": 8,
+    "maxEntries": 128,
+    "maxEntrySize": 8192,
+    "maxPrivateSize": 16384,
+    "maxQueryScan": 50000,
+    "maxSize": 65536,
+    "privateMetadata": true,
+    "vendorNamespaces": true
+  },
+  "Metrics": {
+    "metrics": [],
+    "metricsPolicy": "exclude",
+    "openTelemetry": {
+      "@type": "Disabled"
+    },
+    "prometheus": {
+      "@type": "Disabled"
+    },
+    "resourceAttributes": {},
+    "serviceName": "stalwart",
+    "serviceNamespace": null
+  },
+  "MtaExtensions": {
+    "chunking": {
+      "else": "true",
+      "match": []
+    },
+    "deliverBy": {
+      "else": "false",
+      "match": [
+        {
+          "if": "!is_empty(authenticated_as)",
+          "then": "15d"
+        }
+      ]
+    },
+    "dsn": {
+      "else": "false",
+      "match": [
+        {
+          "if": "!is_empty(authenticated_as)",
+          "then": "true"
+        }
+      ]
+    },
+    "expn": {
+      "else": "false",
+      "match": [
+        {
+          "if": "!is_empty(authenticated_as)",
+          "then": "true"
+        }
+      ]
+    },
+    "futureRelease": {
+      "else": "false",
+      "match": [
+        {
+          "if": "!is_empty(authenticated_as)",
+          "then": "7d"
+        }
+      ]
+    },
+    "mtPriority": {
+      "else": "false",
+      "match": [
+        {
+          "if": "!is_empty(authenticated_as)",
+          "then": "mixer"
+        }
+      ]
+    },
+    "noSoliciting": {
+      "else": "''",
+      "match": []
+    },
+    "pipelining": {
+      "else": "true",
+      "match": []
+    },
+    "requireTls": {
+      "else": "true",
+      "match": []
+    },
+    "vrfy": {
+      "else": "false",
+      "match": [
+        {
+          "if": "!is_empty(authenticated_as)",
+          "then": "true"
+        }
+      ]
+    }
+  },
+  "MtaInboundSession": {
+    "idleTimeout": {
+      "else": "5m",
+      "match": []
+    },
+    "maxDuration": {
+      "else": "10m",
+      "match": []
+    },
+    "transferLimit": {
+      "else": "262144000",
+      "match": []
+    }
+  },
+  "MtaOutboundStrategy": {
+    "connection": {
+      "else": "'default'",
+      "match": []
+    },
+    "route": {
+      "else": "'smtp2go'",
+      "match": [
+        {
+          "if": "is_local_domain(rcpt_domain)",
+          "then": "'local'"
+        }
+      ]
+    },
+    "schedule": {
+      "else": "'remote'",
+      "match": [
+        {
+          "if": "is_local_domain(rcpt_domain)",
+          "then": "'local'"
+        },
+        {
+          "if": "source == 'dsn'",
+          "then": "'dsn'"
+        },
+        {
+          "if": "source == 'report'",
+          "then": "'report'"
+        }
+      ]
+    },
+    "tls": {
+      "else": "'default'",
+      "match": [
+        {
+          "if": "retry_num > 0 && last_error == 'tls'",
+          "then": "'invalid-tls'"
+        }
+      ]
+    }
+  },
+  "MtaStageAuth": {
+    "maxFailures": {
+      "else": "3",
+      "match": []
+    },
+    "mustMatchSender": {
+      "else": "true",
+      "match": []
+    },
+    "require": {
+      "else": "local_port != 25",
+      "match": []
+    },
+    "saslMechanisms": {
+      "else": "false",
+      "match": [
+        {
+          "if": "local_port != 25 && is_tls",
+          "then": "[plain, login, oauthbearer, xoauth2]"
+        }
+      ]
+    },
+    "waitOnFail": {
+      "else": "5s",
+      "match": []
+    }
+  },
+  "MtaStageConnect": {
+    "hostname": {
+      "else": "system('hostname')",
+      "match": []
+    },
+    "script": {
+      "else": "false",
+      "match": []
+    },
+    "smtpGreeting": {
+      "else": "system('hostname') + ' Stalwart ESMTP at your service'",
+      "match": []
+    }
+  },
+  "MtaStageData": {
+    "addAuthResultsHeader": {
+      "else": "false",
+      "match": [
+        {
+          "if": "local_port == 25",
+          "then": "true"
+        }
+      ]
+    },
+    "addDateHeader": {
+      "else": "false",
+      "match": [
+        {
+          "if": "local_port == 25",
+          "then": "true"
+        }
+      ]
+    },
+    "addDeliveredToHeader": true,
+    "addMessageIdHeader": {
+      "else": "false",
+      "match": [
+        {
+          "if": "local_port == 25",
+          "then": "true"
+        }
+      ]
+    },
+    "addReceivedHeader": {
+      "else": "false",
+      "match": [
+        {
+          "if": "local_port == 25",
+          "then": "true"
+        }
+      ]
+    },
+    "addReceivedSpfHeader": {
+      "else": "false",
+      "match": [
+        {
+          "if": "local_port == 25",
+          "then": "true"
+        }
+      ]
+    },
+    "addReturnPathHeader": {
+      "else": "false",
+      "match": [
+        {
+          "if": "local_port == 25",
+          "then": "true"
+        }
+      ]
+    },
+    "dkimSignDomain": {
+      "else": "false",
+      "match": [
+        {
+          "if": "is_local_domain(sender_domain) && !is_empty(authenticated_as)",
+          "then": "sender_domain"
+        }
+      ]
+    },
+    "enableSpamFilter": {
+      "else": "is_empty(authenticated_as)",
+      "match": []
+    },
+    "maxMessageSize": {
+      "else": "104857600",
+      "match": []
+    },
+    "maxMessages": {
+      "else": "10",
+      "match": []
+    },
+    "maxReceivedHeaders": {
+      "else": "50",
+      "match": []
+    },
+    "script": {
+      "else": "false",
+      "match": []
+    }
+  },
+  "MtaStageEhlo": {
+    "rejectNonFqdn": {
+      "else": "false",
+      "match": [
+        {
+          "if": "local_port == 25",
+          "then": "true"
+        }
+      ]
+    },
+    "require": {
+      "else": "true",
+      "match": []
+    },
+    "script": {
+      "else": "false",
+      "match": []
+    }
+  },
+  "MtaStageMail": {
+    "isSenderAllowed": {
+      "else": "!is_empty(authenticated_as) || !key_exists('spam-block', sender_domain)",
+      "match": []
+    },
+    "rewrite": {
+      "else": "false",
+      "match": []
+    },
+    "script": {
+      "else": "false",
+      "match": []
+    }
+  },
+  "MtaStageRcpt": {
+    "allowRelaying": {
+      "else": "!is_empty(authenticated_as)",
+      "match": []
+    },
+    "maxFailures": {
+      "else": "5",
+      "match": []
+    },
+    "maxRecipients": {
+      "else": "100",
+      "match": []
+    },
+    "rewrite": {
+      "else": "false",
+      "match": []
+    },
+    "script": {
+      "else": "false",
+      "match": []
+    },
+    "waitOnFail": {
+      "else": "5s",
+      "match": []
+    }
+  },
+  "MtaSts": {
+    "maxAge": 604800000,
+    "mode": "testing",
+    "mxHosts": []
+  },
+  "OidcProvider": {
+    "accessTokenExpiry": 3600000,
+    "authCodeExpiry": 600000,
+    "clientMetadataDocuments": "disabled",
+    "idTokenExpiry": 900000,
+    "refreshTokenExpiry": 2592000000,
+    "signatureAlgorithm": "es256",
+    "userCodeExpiry": 1800000
+  },
+  "ReportSettings": {
+    "inboundReportAddresses": [
+      "postmaster@*"
+    ],
+    "inboundReportForwarding": true,
+    "maxInboundReportEntries": 100000,
+    "maxInboundReportSize": 26214400,
+    "outboundReportDomain": null,
+    "outboundReportSubmitter": {
+      "else": "system('hostname')",
+      "match": []
+    }
+  },
+  "Search": {
+    "defaultLanguage": "en-US",
+    "indexBatchSize": 100,
+    "indexCalendar": true,
+    "indexCalendarFields": [
+      "attendee",
+      "description",
+      "location",
+      "owner",
+      "title"
+    ],
+    "indexContactFields": [
+      "address",
+      "email",
+      "kind",
+      "member",
+      "name",
+      "nickname",
+      "note",
+      "onlineService",
+      "organization",
+      "phone"
+    ],
+    "indexContacts": true,
+    "indexEmail": true,
+    "indexEmailFields": [
+      "attachment",
+      "bcc",
+      "body",
+      "cc",
+      "from",
+      "subject",
+      "to"
+    ],
+    "indexFiles": true,
+    "indexTelemetry": true,
+    "maxConcurrentIndexTasks": 5,
+    "maxExtractArchiveEntries": 10000,
+    "maxExtractDecompressedSize": 268435456,
+    "maxExtractDocumentSize": 67108864,
+    "maxExtractPartSize": 67108864,
+    "maxExtractParts": 10000,
+    "maxExtractPdfObjects": 1048576,
+    "maxExtractRtfDepth": 256,
+    "maxExtractTextSize": 4194304,
+    "supportedLanguages": [
+      "en-US"
+    ]
+  },
+  "Security": {
+    "abuseBanPeriod": null,
+    "abuseBanRate": {
+      "count": 35,
+      "period": 86400000
+    },
+    "authBanPeriod": null,
+    "authBanRate": {
+      "count": 100,
+      "period": 86400000
+    },
+    "loiterBanPeriod": null,
+    "loiterBanRate": {
+      "count": 150,
+      "period": 86400000
+    },
+    "scanBanPaths": [
+      "*../*",
+      "*.asp*",
+      "*.cgi*",
+      "*.php*",
+      "*/..*",
+      "*/cgi-bin*",
+      "*/php*",
+      "*/wp-*",
+      "*drupal*",
+      "*joomla*",
+      "*wordpress*",
+      "*xmlrpc*"
+    ],
+    "scanBanPeriod": null,
+    "scanBanRate": {
+      "count": 30,
+      "period": 86400000
+    }
+  },
+  "SenderAuth": {
+    "arcVerify": {
+      "else": "disable",
+      "match": []
+    },
+    "dkimStrict": true,
+    "dkimVerify": {
+      "else": "relaxed",
+      "match": []
+    },
+    "dmarcVerify": {
+      "else": "disable",
+      "match": [
+        {
+          "if": "local_port == 25",
+          "then": "relaxed"
+        }
+      ]
+    },
+    "reverseIpVerify": {
+      "else": "disable",
+      "match": [
+        {
+          "if": "local_port == 25",
+          "then": "relaxed"
+        }
+      ]
+    },
+    "spfEhloVerify": {
+      "else": "disable",
+      "match": [
+        {
+          "if": "local_port == 25",
+          "then": "relaxed"
+        }
+      ]
+    },
+    "spfFromVerify": {
+      "else": "disable",
+      "match": [
+        {
+          "if": "local_port == 25",
+          "then": "relaxed"
+        }
+      ]
+    }
+  },
+  "Sharing": {
+    "allowDirectoryQueries": false,
+    "listMailingLists": false,
+    "maxShares": 10
+  },
+  "SieveSystemInterpreter": {
+    "defaultFromAddress": {
+      "else": "'MAILER-DAEMON@' + system('domain')",
+      "match": []
+    },
+    "defaultFromName": {
+      "else": "'Automated Message'",
+      "match": []
+    },
+    "dkimSignDomain": {
+      "else": "system('domain')",
+      "match": []
+    },
+    "maxCpuCycles": 1048576,
+    "maxNestedIncludes": 5,
+    "maxOutMessages": 5,
+    "maxReceivedHeaders": 50,
+    "maxRedirects": 3,
+    "maxVarSize": 52428800,
+    "messageIdHostname": null,
+    "noCapabilityCheck": true
+  },
+  "SieveUserInterpreter": {
+    "allowedNotifyUris": [
+      "mailto"
+    ],
+    "defaultExpiryDuplicate": 604800000,
+    "defaultExpiryVacation": 2592000000,
+    "defaultSubject": "Automated reply",
+    "defaultSubjectPrefix": "Auto: ",
+    "disableCapabilities": [],
+    "dkimSignDomain": {
+      "else": "false",
+      "match": [
+        {
+          "if": "is_local_domain(sender_domain)",
+          "then": "sender_domain"
+        }
+      ]
+    },
+    "maxCpuCycles": 5000,
+    "maxHeaderSize": 1024,
+    "maxIncludes": 3,
+    "maxLocalVars": 128,
+    "maxMatchVars": 30,
+    "maxNestedBlocks": 15,
+    "maxNestedForEvery": 3,
+    "maxNestedIncludes": 3,
+    "maxNestedTests": 15,
+    "maxOutMessages": 3,
+    "maxReceivedHeaders": 50,
+    "maxRedirects": 1,
+    "maxScriptNameLength": 512,
+    "maxScriptSize": 524288,
+    "maxScripts": 100,
+    "maxStringLength": 8192,
+    "maxVarNameLength": 32,
+    "maxVarSize": 4096,
+    "protectedHeaders": [
+      "Auto-Submitted",
+      "Original-From",
+      "Original-Subject",
+      "Received"
+    ]
+  },
+  "SpamAi": {
+    "@type": "Disable"
+  },
+  "SpamClassifier": {
+    "holdSamplesFor": 15552000000,
+    "learnHamFromCard": true,
+    "learnHamFromReply": true,
+    "learnSpamFromRblHits": 2,
+    "learnSpamFromTraps": true,
+    "minHamSamples": 30,
+    "minSpamSamples": 50,
+    "model": {
+      "@type": "FtrlFh",
+      "featureL2Normalize": true,
+      "featureLogScale": true,
+      "parameters": {
+        "alpha": 2.0,
+        "beta": 1.0,
+        "l1Ratio": 0.001,
+        "l2Ratio": 0.0001,
+        "numFeatures": "20"
+      }
+    },
+    "reservoirCapacity": 1024,
+    "trainInterval": 43200000
+  },
+  "SpamDnsblSettings": {
+    "domainLimit": 50,
+    "emailLimit": 50,
+    "ipLimit": 50,
+    "urlLimit": 50
+  },
+  "SpamPyzor": {
+    "allowCount": 10,
+    "blockCount": 5,
+    "enable": true,
+    "host": "public.pyzor.org",
+    "port": 24441,
+    "ratio": 0.2,
+    "timeout": 5000
+  },
+  "SpamSettings": {
+    "enable": true,
+    "greylistFor": null,
+    "maxAttachmentText": 65536,
+    "maxBodyText": 262144,
+    "maxMessageText": 1048576,
+    "maxRedirectUrls": 10,
+    "qrCodeFetchRemote": false,
+    "qrCodeMaxImageSize": 2097152,
+    "qrCodeMaxImages": 4,
+    "qrCodeScan": true,
+    "redirectCacheTtl": 86400000,
+    "redirectTimeout": 5000,
+    "scoreDiscard": 0.0,
+    "scoreReject": 0.0,
+    "scoreSpam": 5.0,
+    "spamFilterRulesUrl": "https://github.com/stalwartlabs/spam-filter/releases/latest/download/spam-filter-rules.json.gz",
+    "trustContacts": true,
+    "trustReplies": true
+  },
+  "SpfReportSettings": {
+    "dkimSignDomain": {
+      "else": "system('report_domain')",
+      "match": []
+    },
+    "fromAddress": {
+      "else": "'noreply-spf@' + system('report_domain')",
+      "match": []
+    },
+    "fromName": {
+      "else": "'Report Subsystem'",
+      "match": []
+    },
+    "sendFrequency": {
+      "else": "[1, 1d]",
+      "match": []
+    },
+    "subject": {
+      "else": "'SPF Authentication Failure Report'",
+      "match": []
+    }
+  },
+  "SystemSettings": {
+    "defaultCertificateId": null,
+    "defaultDomainId": "#domain-agrshv-dev",
+    "defaultHostname": "mail.agrshv.dev",
+    "includeSecrets": false,
+    "mailExchangers": [
+      {
+        "hostname": null,
+        "priority": 10
+      }
+    ],
+    "maxBufferedMemory": null,
+    "maxConnections": 8192,
+    "providerInfo": {},
+    "proxyTrustedNetworks": [],
+    "services": {
+      "caldav": {
+        "cleartext": false,
+        "hostname": null
+      },
+      "carddav": {
+        "cleartext": false,
+        "hostname": null
+      },
+      "imap": {
+        "cleartext": false,
+        "hostname": null
+      },
+      "jmap": {
+        "cleartext": false,
+        "hostname": null
+      },
+      "managesieve": {
+        "cleartext": false,
+        "hostname": null
+      },
+      "pop3": {
+        "cleartext": false,
+        "hostname": null
+      },
+      "smtp": {
+        "cleartext": false,
+        "hostname": null
+      },
+      "webdav": {
+        "cleartext": false,
+        "hostname": null
+      }
+    }
+  },
+  "TaskManager": {
+    "alertAfter": 5,
+    "strategy": {
+      "@type": "ExponentialBackoff",
+      "factor": 2.0,
+      "initialDelay": 60000,
+      "jitter": true,
+      "maxDelay": 21600000
+    }
+  },
+  "TlsReportSettings": {
+    "contactInfo": {
+      "else": "false",
+      "match": []
+    },
+    "dkimSignDomain": {
+      "else": "system('report_domain')",
+      "match": []
+    },
+    "fromAddress": {
+      "else": "'noreply-tls@' + system('report_domain')",
+      "match": []
+    },
+    "fromName": {
+      "else": "'Report Subsystem'",
+      "match": []
+    },
+    "maxReportSize": {
+      "else": "5242880",
+      "match": []
+    },
+    "orgName": {
+      "else": "system('report_domain')",
+      "match": []
+    },
+    "sendFrequency": {
+      "else": "daily",
+      "match": []
+    }
+  },
+  "WebDav": {
+    "enableAssistedDiscovery": true,
+    "maxLivePropertySize": 250,
+    "maxLockTimeout": 3600000,
+    "maxLocks": 10,
+    "maxRequestSize": 26214400,
+    "maxResults": 2000
+  }
+}

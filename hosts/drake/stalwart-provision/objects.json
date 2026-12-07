@@ -1,0 +1,620 @@
+{
+  "AcmeProvider": {
+    "match": [
+      "description"
+    ],
+    "objects": {
+      "acmeprovider-letsencrypt": {
+        "challengeType": "Dns01",
+        "contact": [
+          "letsencrypt@agrshv.dev"
+        ],
+        "description": "https://acme-v02.api.letsencrypt.org/directory (3571381185)",
+        "directory": "https://acme-v02.api.letsencrypt.org/directory",
+        "memberTenantId": null,
+        "preferredChain": null,
+        "renewBefore": "R23",
+        "reuseKey": false
+      }
+    }
+  },
+  "Application": {
+    "match": [
+      "description"
+    ],
+    "objects": {
+      "application-webui": {
+        "autoUpdateInterval": 2592000000,
+        "description": "Stalwart Web Interface",
+        "enable": true,
+        "oauthClientId": null,
+        "oauthScopes": [],
+        "resourceUrl": "https://github.com/stalwartlabs/webui/releases/download/v2/webui.zip",
+        "unpackDirectory": null,
+        "urlPrefix": [
+          "/account",
+          "/admin"
+        ]
+      }
+    }
+  },
+  "DnsServer": {
+    "match": [
+      "description"
+    ],
+    "objects": {
+      "dnsserver-cloudflare": {
+        "@type": "Cloudflare",
+        "description": "Cloudflare",
+        "memberTenantId": null,
+        "pollInterval": 15000,
+        "propagationDelay": null,
+        "propagationTimeout": 60000,
+        "timeout": 30000,
+        "ttl": 300000
+      }
+    }
+  },
+  "Domain": {
+    "match": [
+      "name"
+    ],
+    "objects": {
+      "domain-443008-xyz": {
+        "aliases": [],
+        "allowRelaying": false,
+        "allowScimProvisioning": false,
+        "catchAllAddress": "d3spair@agrshv.dev",
+        "certificateManagement": {
+          "@type": "Manual"
+        },
+        "description": null,
+        "directoryId": null,
+        "dkimManagement": {
+          "@type": "Automatic",
+          "algorithms": [
+            "Dkim1Ed25519Sha256",
+            "Dkim1RsaSha256"
+          ],
+          "deleteAfter": 2592000000,
+          "retireAfter": 604800000,
+          "rotateAfter": 7776000000,
+          "rsaKeySize": "rsa2048",
+          "selectorTemplate": "v{version}-{algorithm}-{date-%Y%m%d}"
+        },
+        "dnsManagement": {
+          "@type": "Manual"
+        },
+        "enable": true,
+        "logo": null,
+        "memberTenantId": null,
+        "name": "443008.xyz",
+        "reportAddressUri": "mailto:postmaster",
+        "subAddressing": {
+          "@type": "Enabled"
+        }
+      },
+      "domain-agrshv-dev": {
+        "aliases": [],
+        "allowRelaying": false,
+        "allowScimProvisioning": false,
+        "catchAllAddress": "d3spair@agrshv.dev",
+        "certificateManagement": {
+          "@type": "Automatic",
+          "acmeProviderId": "#acmeprovider-letsencrypt",
+          "subjectAlternativeNames": []
+        },
+        "description": null,
+        "directoryId": null,
+        "dkimManagement": {
+          "@type": "Automatic",
+          "algorithms": [
+            "Dkim1Ed25519Sha256",
+            "Dkim1RsaSha256"
+          ],
+          "deleteAfter": 2592000000,
+          "retireAfter": 604800000,
+          "rotateAfter": 7776000000,
+          "rsaKeySize": "rsa2048",
+          "selectorTemplate": "v{version}-{algorithm}-{date-%Y%m%d}"
+        },
+        "dnsManagement": {
+          "@type": "Automatic",
+          "allowSubdomainSigning": true,
+          "dnsServerId": "#dnsserver-cloudflare",
+          "origin": null,
+          "publishRecords": [
+            "autoConfig",
+            "autoConfigLegacy",
+            "autoDiscover",
+            "caa",
+            "dkim",
+            "dmarc",
+            "mtaSts",
+            "mx",
+            "spf",
+            "srv",
+            "tlsRpt"
+          ]
+        },
+        "enable": true,
+        "logo": null,
+        "memberTenantId": null,
+        "name": "agrshv.dev",
+        "reportAddressUri": "mailto:postmaster",
+        "subAddressing": {
+          "@type": "Enabled"
+        }
+      }
+    }
+  },
+  "MtaConnectionStrategy": {
+    "match": [
+      "name"
+    ],
+    "objects": {
+      "mtaconnectionstrategy-default": {
+        "connectTimeout": 300000,
+        "dataTimeout": 600000,
+        "description": "Default connection strategy",
+        "ehloHostname": null,
+        "ehloTimeout": 300000,
+        "greetingTimeout": 300000,
+        "localIps": [],
+        "mailFromTimeout": 300000,
+        "name": "default",
+        "rcptToTimeout": 300000
+      }
+    }
+  },
+  "MtaDeliverySchedule": {
+    "match": [
+      "name"
+    ],
+    "objects": {
+      "mtadeliveryschedule-dsn": {
+        "description": "Delivery Status Notification delivery schedule",
+        "expiry": {
+          "@type": "Attempts",
+          "maxAttempts": 10
+        },
+        "name": "dsn",
+        "notify": {
+          "@type": "Default"
+        },
+        "queueId": "#mtavirtualqueue-dsn",
+        "retry": {
+          "@type": "Custom",
+          "intervals": [
+            {
+              "duration": 900000
+            },
+            {
+              "duration": 1800000
+            },
+            {
+              "duration": 3600000
+            },
+            {
+              "duration": 7200000
+            }
+          ]
+        }
+      },
+      "mtadeliveryschedule-local": {
+        "description": "Local delivery schedule",
+        "expiry": {
+          "@type": "Ttl",
+          "expire": 259200000
+        },
+        "name": "local",
+        "notify": {
+          "@type": "Default"
+        },
+        "queueId": "#mtavirtualqueue-local",
+        "retry": {
+          "@type": "Default"
+        }
+      },
+      "mtadeliveryschedule-remote": {
+        "description": "Remote delivery schedule",
+        "expiry": {
+          "@type": "Ttl",
+          "expire": 259200000
+        },
+        "name": "remote",
+        "notify": {
+          "@type": "Default"
+        },
+        "queueId": "#mtavirtualqueue-remote",
+        "retry": {
+          "@type": "Default"
+        }
+      }
+    }
+  },
+  "MtaInboundThrottle": {
+    "match": [
+      "description"
+    ],
+    "objects": {
+      "mtainboundthrottle-sender-address-to-recipient-throttle": {
+        "description": "Sender address to recipient throttle",
+        "enable": true,
+        "key": [
+          "rcpt",
+          "senderDomain"
+        ],
+        "match": {
+          "else": "true",
+          "match": []
+        },
+        "rate": {
+          "count": 25,
+          "period": 3600000
+        }
+      },
+      "mtainboundthrottle-sender-ip-throttle": {
+        "description": "Sender IP throttle",
+        "enable": true,
+        "key": [
+          "remoteIp"
+        ],
+        "match": {
+          "else": "true",
+          "match": []
+        },
+        "rate": {
+          "count": 5,
+          "period": 1000
+        }
+      }
+    }
+  },
+  "MtaQueueQuota": {
+    "match": [
+      "description"
+    ],
+    "objects": {
+      "mtaqueuequota-global-queue-quota": {
+        "description": "Global queue quota",
+        "enable": true,
+        "key": [],
+        "messages": 100000,
+        "size": 10737418240
+      }
+    }
+  },
+  "MtaRoute": {
+    "match": [
+      "name"
+    ],
+    "objects": {
+      "mtaroute-local": {
+        "@type": "Local",
+        "description": "Local delivery route",
+        "name": "local"
+      },
+      "mtaroute-mx": {
+        "@type": "Mx",
+        "description": "MX delivery route",
+        "ipLookupStrategy": "v4ThenV6",
+        "maxMultihomed": 2,
+        "maxMxHosts": 2,
+        "name": "mx"
+      },
+      "mtaroute-smtp2go": {
+        "@type": "Relay",
+        "allowInvalidCerts": false,
+        "auth": {
+          "@type": "None"
+        },
+        "description": null,
+        "host": "mail-eu.smtp2go.com",
+        "implicitTls": true,
+        "name": "smtp2go",
+        "port": 465,
+        "protocol": "smtp",
+        "tlsSettings": {
+          "@type": "Default"
+        }
+      }
+    }
+  },
+  "MtaTlsStrategy": {
+    "match": [
+      "name"
+    ],
+    "objects": {
+      "mtatlsstrategy-default": {
+        "allowInvalidCerts": false,
+        "dane": "optional",
+        "description": "Default TLS settings",
+        "mtaSts": "optional",
+        "mtaStsTimeout": 300000,
+        "name": "default",
+        "startTls": "optional",
+        "tlsTimeout": 180000
+      },
+      "mtatlsstrategy-invalid-tls": {
+        "allowInvalidCerts": true,
+        "dane": "optional",
+        "description": "Allow invalid TLS certificates",
+        "mtaSts": "optional",
+        "mtaStsTimeout": 300000,
+        "name": "invalid-tls",
+        "startTls": "optional",
+        "tlsTimeout": 180000
+      }
+    }
+  },
+  "MtaVirtualQueue": {
+    "match": [
+      "name"
+    ],
+    "objects": {
+      "mtavirtualqueue-dsn": {
+        "description": "Delivery Status Notification delivery queue",
+        "name": "dsn",
+        "threadsPerNode": 5
+      },
+      "mtavirtualqueue-local": {
+        "description": "Local delivery queue",
+        "name": "local",
+        "threadsPerNode": 25
+      },
+      "mtavirtualqueue-remote": {
+        "description": "Remote delivery queue",
+        "name": "remote",
+        "threadsPerNode": 50
+      },
+      "mtavirtualqueue-report": {
+        "description": "DMARC and TLS report delivery queue",
+        "name": "report",
+        "threadsPerNode": 5
+      }
+    }
+  },
+  "NetworkListener": {
+    "match": [
+      "name"
+    ],
+    "objects": {
+      "networklistener-http": {
+        "bind": [
+          "[::]:8080"
+        ],
+        "implicitTls": false,
+        "maxConnections": null,
+        "name": "http",
+        "overrideProxyTrustedNetworks": [],
+        "protocol": "http",
+        "socketBacklog": 1024,
+        "socketNoDelay": true,
+        "socketReceiveBufferSize": null,
+        "socketReuseAddress": true,
+        "socketReusePort": true,
+        "socketSendBufferSize": null,
+        "socketTosV4": null,
+        "socketTtl": null,
+        "tlsClientAuth": {
+          "@type": "Disabled"
+        },
+        "tlsDisableCipherSuites": [],
+        "tlsDisableProtocols": [],
+        "tlsIgnoreClientOrder": true,
+        "tlsTimeout": 60000,
+        "useTls": true
+      },
+      "networklistener-https": {
+        "bind": [
+          "127.0.0.1:10443"
+        ],
+        "implicitTls": true,
+        "maxConnections": null,
+        "name": "https",
+        "overrideProxyTrustedNetworks": [
+          "127.0.0.1"
+        ],
+        "protocol": "http",
+        "socketBacklog": 1024,
+        "socketNoDelay": true,
+        "socketReceiveBufferSize": null,
+        "socketReuseAddress": true,
+        "socketReusePort": true,
+        "socketSendBufferSize": null,
+        "socketTosV4": null,
+        "socketTtl": null,
+        "tlsClientAuth": {
+          "@type": "Disabled"
+        },
+        "tlsDisableCipherSuites": [],
+        "tlsDisableProtocols": [],
+        "tlsIgnoreClientOrder": true,
+        "tlsTimeout": 60000,
+        "useTls": true
+      },
+      "networklistener-imaps": {
+        "bind": [
+          "[::]:993"
+        ],
+        "implicitTls": true,
+        "maxConnections": null,
+        "name": "imaps",
+        "overrideProxyTrustedNetworks": [],
+        "protocol": "imap",
+        "socketBacklog": 1024,
+        "socketNoDelay": true,
+        "socketReceiveBufferSize": null,
+        "socketReuseAddress": true,
+        "socketReusePort": true,
+        "socketSendBufferSize": null,
+        "socketTosV4": null,
+        "socketTtl": null,
+        "tlsClientAuth": {
+          "@type": "Disabled"
+        },
+        "tlsDisableCipherSuites": [],
+        "tlsDisableProtocols": [],
+        "tlsIgnoreClientOrder": true,
+        "tlsTimeout": 60000,
+        "useTls": true
+      },
+      "networklistener-pop3s": {
+        "bind": [
+          "[::]:995"
+        ],
+        "implicitTls": true,
+        "maxConnections": null,
+        "name": "pop3s",
+        "overrideProxyTrustedNetworks": [],
+        "protocol": "pop3",
+        "socketBacklog": 1024,
+        "socketNoDelay": true,
+        "socketReceiveBufferSize": null,
+        "socketReuseAddress": true,
+        "socketReusePort": true,
+        "socketSendBufferSize": null,
+        "socketTosV4": null,
+        "socketTtl": null,
+        "tlsClientAuth": {
+          "@type": "Disabled"
+        },
+        "tlsDisableCipherSuites": [],
+        "tlsDisableProtocols": [],
+        "tlsIgnoreClientOrder": true,
+        "tlsTimeout": 60000,
+        "useTls": true
+      },
+      "networklistener-sieve": {
+        "bind": [
+          "[::]:4190"
+        ],
+        "implicitTls": false,
+        "maxConnections": null,
+        "name": "sieve",
+        "overrideProxyTrustedNetworks": [],
+        "protocol": "manageSieve",
+        "socketBacklog": 1024,
+        "socketNoDelay": true,
+        "socketReceiveBufferSize": null,
+        "socketReuseAddress": true,
+        "socketReusePort": true,
+        "socketSendBufferSize": null,
+        "socketTosV4": null,
+        "socketTtl": null,
+        "tlsClientAuth": {
+          "@type": "Disabled"
+        },
+        "tlsDisableCipherSuites": [],
+        "tlsDisableProtocols": [],
+        "tlsIgnoreClientOrder": true,
+        "tlsTimeout": 60000,
+        "useTls": true
+      },
+      "networklistener-smtp": {
+        "bind": [
+          "[::]:25"
+        ],
+        "implicitTls": false,
+        "maxConnections": null,
+        "name": "smtp",
+        "overrideProxyTrustedNetworks": [],
+        "protocol": "smtp",
+        "socketBacklog": 1024,
+        "socketNoDelay": true,
+        "socketReceiveBufferSize": null,
+        "socketReuseAddress": true,
+        "socketReusePort": true,
+        "socketSendBufferSize": null,
+        "socketTosV4": null,
+        "socketTtl": null,
+        "tlsClientAuth": {
+          "@type": "Disabled"
+        },
+        "tlsDisableCipherSuites": [],
+        "tlsDisableProtocols": [],
+        "tlsIgnoreClientOrder": true,
+        "tlsTimeout": 60000,
+        "useTls": true
+      },
+      "networklistener-submissions": {
+        "bind": [
+          "[::]:465"
+        ],
+        "implicitTls": true,
+        "maxConnections": null,
+        "name": "submissions",
+        "overrideProxyTrustedNetworks": [],
+        "protocol": "smtp",
+        "socketBacklog": 1024,
+        "socketNoDelay": true,
+        "socketReceiveBufferSize": null,
+        "socketReuseAddress": true,
+        "socketReusePort": true,
+        "socketSendBufferSize": null,
+        "socketTosV4": null,
+        "socketTtl": null,
+        "tlsClientAuth": {
+          "@type": "Disabled"
+        },
+        "tlsDisableCipherSuites": [],
+        "tlsDisableProtocols": [],
+        "tlsIgnoreClientOrder": true,
+        "tlsTimeout": 60000,
+        "useTls": true
+      }
+    }
+  },
+  "OAuthClient": {
+    "match": [
+      "clientId"
+    ],
+    "objects": {
+      "oauthclient-bulwark-webmail": {
+        "clientId": "bulwark-webmail",
+        "contacts": [],
+        "description": "Bulwark Webmail",
+        "expiresAt": null,
+        "grantTypes": [
+          "authorizationCode",
+          "refreshToken"
+        ],
+        "logo": null,
+        "memberTenantId": null,
+        "postLogoutRedirectUris": [],
+        "redirectUris": [
+          "https://webmail.agrshv.dev/de/auth/callback",
+          "https://webmail.agrshv.dev/en/auth/callback",
+          "https://webmail.agrshv.dev/ru/auth/callback"
+        ],
+        "scopes": [
+          "calendars",
+          "contacts",
+          "files",
+          "mail",
+          "security",
+          "settings"
+        ]
+      }
+    }
+  },
+  "Tracer": {
+    "match": [
+      "@type"
+    ],
+    "objects": {
+      "tracer-stdout": {
+        "@type": "Stdout",
+        "ansi": false,
+        "buffered": false,
+        "enable": true,
+        "events": [],
+        "eventsPolicy": "exclude",
+        "level": "info",
+        "lossy": false,
+        "multiline": false
+      }
+    }
+  }
+}
