@@ -20,12 +20,19 @@ in
   # 1. Bot user and its token in one go, on home-server. Forgejo has no bot
   #    account type, so it's a plain user; --restricted limits it to the repos
   #    it is explicitly added to. Renovate needs the full name and email set.
-  #      cd /var/lib/forgejo && sudo -u forgejo forgejo --work-path /var/lib/forgejo \
+  #    The forgejo binary isn't on PATH; take the running service's:
+  #      FJ=$(readlink -f /proc/$(systemctl show -P MainPID forgejo)/exe)
+  #      cd /var/lib/forgejo && sudo -u forgejo "$FJ" --work-path /var/lib/forgejo \
   #        admin user create --username renovate --fullname 'Renovate Bot' \
   #        --email renovate@agrshv.dev --restricted --random-password \
   #        --must-change-password=false --access-token --access-token-name renovate \
   #        --access-token-scopes write:repository,write:issue,read:user,read:organization
   #    → sops secrets/home-server.yaml: renovate: forgejo-token: <printed token>
+  #    Rotating: same "$FJ" with `admin user generate-access-token --username
+  #    renovate --token-name <new name> --raw --scopes <as above>`; no CLI
+  #    deletes the old one (the token API needs basic auth, which is off):
+  #      sudo -u forgejo psql forgejo -c "DELETE FROM access_token WHERE name = '<old>'
+  #        AND uid = (SELECT id FROM \"user\" WHERE lower_name = 'renovate')"
   # 2. Access: add `renovate` as a collaborator with write on each repo it
   #    manages (flake, jobscout, resume), read on the shared preset
   #    (renovate-config) and read on the private flake inputs (flake-work).
