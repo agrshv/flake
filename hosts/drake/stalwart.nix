@@ -92,14 +92,8 @@ in
   users.groups.stalwart.gid = id;
 
   systemd.services.stalwart = {
-    environment = {
-      # As in the container; drake itself runs on UTC.
-      TZ = "Asia/Almaty";
-      # 1.2.0 upgrade step: grant the default roles the permissions added in
-      # 1.2 (mail rules, junk lists, calendar settings, Exchange). Needed
-      # once, on the first start after 1.1 — drop it afterwards (#49).
-      STALWART_UPDATE_ROLE_PERMISSIONS = "true";
-    };
+    # As in the container; drake itself runs on UTC.
+    environment.TZ = "Asia/Almaty";
 
     # An empty or missing store would boot 1.x into bootstrap mode: a fresh,
     # accountless server answering on :25. Refuse to start instead.
