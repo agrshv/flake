@@ -34,13 +34,13 @@
 
     # Stalwart's RocksDB can't be copied while it writes (torn sst files), and
     # there is no dump tool short of the DB's own snapshots — stop the
-    # container for the run, exactly like home-server pauses its sqlite
+    # server for the run, exactly like home-server pauses its sqlite
     # writers. Senders retry; a few quiet minutes at 03:00 cost nothing.
     backupPrepareCommand = ''
-      systemctl stop podman-stalwart.service
+      systemctl stop stalwart.service
     '';
     backupCleanupCommand = ''
-      systemctl start podman-stalwart.service
+      systemctl start stalwart.service
     '';
 
     # Time-based retention, as on home-server (see the reasoning there).
