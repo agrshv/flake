@@ -28,11 +28,11 @@ in
     "restic/env" = { };
   };
 
-  services.restic.backups.home-server = {
+  services.restic.backups.magpie = {
     # Create the repo on first run if it doesn't exist yet.
     initialize = true;
 
-    # Credentials come from secrets/home-server.yaml. Backblaze B2 via its
+    # Credentials come from secrets/magpie.yaml. Backblaze B2 via its
     # S3-compatible API (not the native b2: backend):
     #   restic/repository : repo URL, e.g.
     #       "s3:https://s3.us-west-004.backblazeb2.com/my-bucket/home-server"
@@ -41,7 +41,8 @@ in
     #   restic/env        : S3 creds — this host's own B2 application key, e.g.
     #                         AWS_ACCESS_KEY_ID=<keyID>
     #                         AWS_SECRET_ACCESS_KEY=<applicationKey>
-    # The key is restricted to the bucket and the `home-server/` prefix, with
+    # The key is restricted to the bucket and the `home-server/` prefix (the
+    # host's name when the repo was made; the prefix stays), with
     # listBuckets,listFiles,readFiles,writeFiles and no deleteFiles (made with
     # `b2 key create`; the web UI's "Read and Write" includes delete). Over S3,
     # restic only hides files, so a compromised host can hide its backups but
@@ -142,9 +143,13 @@ in
       "--keep-within-weekly 35d"
       "--keep-within-monthly 12m"
       # One-off snapshots of data taken off the box, kept until deleted by
-      # hand (`restic-home-server forget <id>`). So far: /var/lib/romm, the
+      # hand (`restic-magpie forget <id>`). So far: /var/lib/romm, the
       # ROMs and saves left when RomM was removed (2026-12).
       "--keep-tag archive"
+      # The repo only ever holds this box, so drop restic's default grouping
+      # by hostname: snapshots taken as home-server (before the rename) and
+      # as magpie are one history, pruned together.
+      "--group-by paths"
     ];
 
     # Verify the repository after each backup (a non-empty checkOpts flips the

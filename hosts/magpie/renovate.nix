@@ -1,6 +1,6 @@
 { config, pkgs, ... }:
 let
-  # home-server's own SSH host key, which git.agrshv.dev resolves to. Same pin
+  # magpie's own SSH host key, which git.agrshv.dev resolves to. Same pin
   # as .forgejo/actions/private-inputs; re-pin both from
   # `ssh-keyscan -t ed25519 git.agrshv.dev` if the host keys change.
   knownHosts = pkgs.writeText "renovate-known-hosts" ''
@@ -17,7 +17,7 @@ in
   # ../common/ntfy-alerts.nix like every other unit.
   #
   # ── Setup (once) ──────────────────────────────────────────────────────────
-  # 1. Bot user and its token in one go, on home-server. Forgejo has no bot
+  # 1. Bot user and its token in one go, on magpie. Forgejo has no bot
   #    account type, so it's a plain user; --restricted limits it to the repos
   #    it is explicitly added to. Renovate needs the full name and email set.
   #    The forgejo binary isn't on PATH; take the running service's:
@@ -27,7 +27,7 @@ in
   #        --email renovate@agrshv.dev --restricted --random-password \
   #        --must-change-password=false --access-token --access-token-name renovate \
   #        --access-token-scopes write:repository,write:issue,read:user,read:organization
-  #    → sops secrets/home-server.yaml: renovate: forgejo-token: <printed token>
+  #    → sops secrets/magpie.yaml: renovate: forgejo-token: <printed token>
   #    Rotating: same "$FJ" with `admin user generate-access-token --username
   #    renovate --token-name <new name> --raw --scopes <as above>`; no CLI
   #    deletes the old one (the token API needs basic auth, which is off):

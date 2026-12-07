@@ -1,4 +1,4 @@
-# Runner labels of the home Forgejo's runner (hosts/home-server/forgejo-runner.nix)
+# Runner labels of the home Forgejo's runner (hosts/magpie/forgejo-runner.nix)
 # that actionlint doesn't know. treefmt.nix passes this file to actionlint.
 self-hosted-runner:
   labels:

@@ -59,12 +59,12 @@
 
   disko.devices.disk.main.device = "/dev/disk/by-id/ata-Apacer_AST280_480GB_0E4080B001124";
 
-  # home-server decrypts with its own key, so no human identity has to live on
+  # magpie decrypts with its own key, so no human identity has to live on
   # the box: a post-quantum age key generated on it (`age-keygen -pq`, see
   # .sops.yaml). sops-nix fails if keyFile is missing; /var/lib/sops-nix is in
   # the restic set so it survives a rebuild.
   sops = {
-    defaultSopsFile = ../../secrets/home-server.yaml;
+    defaultSopsFile = ../../secrets/magpie.yaml;
     age.keyFile = "/var/lib/sops-nix/key.txt";
     # sops-nix imports the SSH host keys by default (ed25519 as age, RSA as
     # GPG). Neither is a recipient any more: off, so a re-added classical
@@ -118,7 +118,7 @@
   };
 
   networking = {
-    hostName = "home-server";
+    hostName = "magpie";
   };
 
   time.timeZone = "Asia/Almaty";

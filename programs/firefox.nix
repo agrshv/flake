@@ -107,7 +107,7 @@ in
         default = "searxng";
         privateDefault = "searxng";
         engines = {
-          # Own instance (hosts/home-server/searx.nix). Suggestions come from
+          # Own instance (hosts/magpie/searx.nix). Suggestions come from
           # its /autocompleter, which proxies DuckDuckGo's, so typing in the
           # address bar doesn't reach a search engine directly either.
           searxng = {

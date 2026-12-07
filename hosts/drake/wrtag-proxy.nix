@@ -3,9 +3,9 @@ let
   port = 8888;
 
   # Matched (as extended regexes) against the host of each request. wrtag on
-  # home-server needs MusicBrainz, the Cover Art Archive plus the archive.org
+  # magpie needs MusicBrainz, the Cover Art Archive plus the archive.org
   # hosts it redirects images to, and lrclib for lyrics. Anything else is
-  # refused, so this can't be used as a general way out of home-server.
+  # refused, so this can't be used as a general way out of magpie.
   allowedDomains = pkgs.writeText "tinyproxy-filter" ''
     (^|\.)musicbrainz\.org$
     (^|\.)coverartarchive\.org$
@@ -14,9 +14,9 @@ let
   '';
 in
 {
-  # Outbound HTTPS proxy for wrtag on home-server (see ../home-server/wrtag.nix).
+  # Outbound HTTPS proxy for wrtag on magpie (see ../magpie/wrtag.nix).
   # A NetBird network route through drake wasn't enough: MusicBrainz resets
-  # about a third of the TLS handshakes forwarded from home-server (the reset
+  # about a third of the TLS handshakes forwarded from magpie (the reset
   # comes from 142.132.241.153 itself, right after the ClientHello), while
   # connections drake opens itself always succeed. With the proxy, drake opens
   # the connections. wrtag sends CONNECT, so TLS stays end to end and tinyproxy

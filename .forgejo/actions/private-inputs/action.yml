@@ -23,7 +23,7 @@ runs:
         fi
         dir=$(mktemp -d)
         (umask 077 && printf '%s\n' "$SSH_KEY" > "$dir/key")
-        # home-server's own host key (jobs run on it; ./hosts/home-server).
+        # magpie's own host key (jobs run on it; ./hosts/magpie).
         # Pinned rather than scanned on each run: a mismatch means the host
         # keys changed, so re-pin from `ssh-keyscan -t ed25519 git.agrshv.dev`.
         echo 'git.agrshv.dev ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGEI3gbA7+yY1wMfK596ioH2gFR63XUKPCK7/p9MmZ73' \

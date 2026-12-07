@@ -14,7 +14,7 @@
 
     # Defaults for every profile; a value set on the profile itself still wins.
     settings.connection = {
-      # DHCP option 12 / DHCPv6 FQDN would hand out "work-laptop".
+      # DHCP option 12 / DHCPv6 FQDN would hand out "swift".
       "ipv4.dhcp-send-hostname" = false;
       "ipv6.dhcp-send-hostname" = false;
       # Client identifiers derived from the (random) MAC, not from the machine
@@ -28,7 +28,7 @@
     };
   };
 
-  # LLMNR and mDNS both answer for "work-laptop" on the LAN, and LLMNR is what
+  # LLMNR and mDNS both answer for "swift" on the LAN, and LLMNR is what
   # Responder-style poisoning feeds on. NetBird names (*.netbird.cloud) are
   # unicast DNS on wt0 and don't need either.
   services.resolved.settings.Resolve = {

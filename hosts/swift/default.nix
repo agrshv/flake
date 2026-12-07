@@ -128,7 +128,7 @@ in
     Hidden=true
   '';
 
-  networking.hostName = "work-laptop";
+  networking.hostName = "swift";
 
   # The claude.ai org pushes managed settings that point Claude Code's OTel
   # exporters at this host; managed env can't be overridden locally, so the

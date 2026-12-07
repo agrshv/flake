@@ -9,10 +9,10 @@
   services.restic.backups.drake = {
     initialize = true;
 
-    # Same B2 bucket and secret layout as home-server (see its restic.nix),
+    # Same B2 bucket and secret layout as magpie (see its restic.nix),
     # under the `drake/` prefix, but with its own no-delete B2 key restricted
     # to that prefix and its own repo password: a compromised drake can't
-    # read or touch home-server's backups. Off-box copy: Bitwarden, "drake restic".
+    # read or touch magpie's backups. Off-box copy: Bitwarden, "drake restic".
     repositoryFile = config.sops.secrets."restic/repository".path;
     passwordFile = config.sops.secrets."restic/password".path;
     environmentFile = config.sops.secrets."restic/env".path;
@@ -34,7 +34,7 @@
 
     # Stalwart's RocksDB can't be copied while it writes (torn sst files), and
     # there is no dump tool short of the DB's own snapshots — stop the
-    # server for the run, exactly like home-server pauses its sqlite
+    # server for the run, exactly like magpie pauses its sqlite
     # writers. Senders retry; a few quiet minutes at 03:00 cost nothing.
     backupPrepareCommand = ''
       systemctl stop stalwart.service
@@ -43,7 +43,7 @@
       systemctl start stalwart.service
     '';
 
-    # Time-based retention, as on home-server (see the reasoning there).
+    # Time-based retention, as on magpie (see the reasoning there).
     pruneOpts = [
       "--keep-within-daily 7d"
       "--keep-within-weekly 35d"
@@ -51,7 +51,7 @@
     ];
 
     # Verify the repo after each run: structural check + a random 5% of pack
-    # data re-read, as on home-server.
+    # data re-read, as on magpie.
     checkOpts = [ "--read-data-subset=5%" ];
 
     timerConfig = {

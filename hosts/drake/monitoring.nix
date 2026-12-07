@@ -7,7 +7,7 @@
 let
   grafanaDir = config.services.grafana.dataDir;
 
-  homeServerJobs = [
+  magpieJobs = [
     {
       name = "smartctl";
       port = 9633;
@@ -49,8 +49,8 @@ let
   ];
 in
 {
-  # Monitoring for both hosts, kept off home-server so it still reports when
-  # home-server is the thing that's down.
+  # Monitoring for both hosts, kept off magpie so it still reports when
+  # magpie is the thing that's down.
   #
   #   node_exporter (both hosts) ──scrape──> VictoriaMetrics ──> vmalert ──> Alertmanager ──> ntfy
   #   laptop, infra CI ─────────────────push (/api/v2/alerts)──────────────────┘
@@ -58,9 +58,9 @@ in
   #   Grafana reads both.
   #
   # Grafana: https://grafana.agrshv.dev, through nginx (./nginx.nix) and
-  # Authelia on home-server, NetBird peers only. The name exists only in
+  # Authelia on magpie, NetBird peers only. The name exists only in
   # NetBird's agrshv.dev zone (CNAME to drake.netbird.cloud), not in public DNS.
-  # Break-glass when home-server (and so Authelia) is down:
+  # Break-glass when magpie (and so Authelia) is down:
   #   ssh -L 3000:127.0.0.1:3000 drake  → http://localhost:3000, user admin,
   #   password from `ssh drake sudo cat /var/lib/grafana/admin-password`.
   # Every alert goes through Alertmanager (grouping, silences, resolved
@@ -86,8 +86,8 @@ in
               labels.host = "drake";
             }
             {
-              targets = [ "home-server.netbird.cloud:9100" ];
-              labels.host = "home-server";
+              targets = [ "magpie.netbird.cloud:9100" ];
+              labels.host = "magpie";
             }
           ];
         }
@@ -103,16 +103,16 @@ in
           ];
         }
       ]
-      # Service exporters on home-server (../home-server/metrics.nix).
+      # Service exporters on magpie (../magpie/metrics.nix).
       ++ map (job: {
         job_name = job.name;
         static_configs = [
           {
-            targets = [ "home-server.netbird.cloud:${toString job.port}" ];
-            labels.host = "home-server";
+            targets = [ "magpie.netbird.cloud:${toString job.port}" ];
+            labels.host = "magpie";
           }
         ];
-      }) homeServerJobs
+      }) magpieJobs
       # The alerting path itself, so a broken link shows up as up == 0.
       ++ map (job: {
         job_name = job.name;
@@ -128,7 +128,7 @@ in
 
   services.victorialogs = {
     enable = true;
-    # home-server uploads its journal over NetBird; the firewall below keeps
+    # magpie uploads its journal over NetBird; the firewall below keeps
     # this off the public interface.
     listenAddress = ":9428";
     extraOptions = [ "-retentionPeriod=30d" ];
@@ -184,7 +184,7 @@ in
         name = "units";
         rules = [
           {
-            # Any failed systemd unit on home-server or drake. A oneshot stays
+            # Any failed systemd unit on magpie or drake. A oneshot stays
             # failed until its next successful run, a crash-looping service
             # until its start limit lets go: both resolve by themselves.
             alert = "UnitFailed";
@@ -369,7 +369,7 @@ in
         headers = "Groups:Remote-Groups";
       };
       # Authelia only lets group admins through (see its access_control on
-      # home-server), so everyone signed up this way is an admin.
+      # magpie), so everyone signed up this way is an admin.
       users.auto_assign_org_role = "Admin";
       analytics = {
         reporting_enabled = false;
@@ -413,7 +413,7 @@ in
     done
   '';
 
-  # VictoriaLogs ingest from home-server; Alertmanager for pushed alerts.
+  # VictoriaLogs ingest from magpie; Alertmanager for pushed alerts.
   networking.firewall.interfaces.wt0.allowedTCPPorts = [
     9428
     9093
@@ -430,9 +430,9 @@ in
       allow 100.78.0.0/16;
       deny all;
     '';
-    # Forward-auth against Authelia on home-server, over NetBird. By address,
+    # Forward-auth against Authelia on magpie, over NetBird. By address,
     # not name: nginx resolves proxy_pass hosts once at startup, and NetBird's
-    # resolver may not be up yet at boot. home-server's nginx admits the
+    # resolver may not be up yet at boot. magpie's nginx admits the
     # overlay range through its country gate.
     locations."/internal/authelia/authz" = {
       proxyPass = "https://100.78.44.236/api/authz/auth-request";

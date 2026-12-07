@@ -5,7 +5,8 @@
   ...
 }:
 let
-  # The runner "home-server" created in Forgejo (see Registration below).
+  # The runner created in Forgejo (see Registration below); its name there is
+  # only a label.
   runnerUuid = "09ecddc2-a4e6-400c-b12c-fa5ebc4753e7";
 in
 {
@@ -25,7 +26,7 @@ in
   # runner" shows a new pair once:
   #   • `uuid` goes in runnerUuid above (not secret);
   #   • `token` goes in sops as the bare token:
-  #        sops secrets/home-server.yaml   →   forgejo-runner: token: <token>
+  #        sops secrets/magpie.yaml   →   forgejo-runner: token: <token>
   # The token is 40 hex characters. Not a *registration* token (43 base64url
   # characters, may contain `_`/`-`): the runner rejects that one with "token
   # contains invalid characters".
@@ -126,7 +127,7 @@ in
       # Username for 'https://git.agrshv.dev'".
       host.workdir_parent = "/var/lib/private/forgejo-runner/home/.cache/act";
     };
-    # `runs-on: nix` jobs run directly on home-server as the runner's
+    # `runs-on: nix` jobs run directly on magpie as the runner's
     # DynamicUser, talking to the system nix-daemon: they share its store, so
     # evaluations and builds are cached between runs instead of starting from
     # an empty container each time. Not a real isolation step down — the

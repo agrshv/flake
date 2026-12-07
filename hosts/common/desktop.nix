@@ -62,7 +62,7 @@
   # the desktop-specific bits stay here.
   nix = {
     settings = {
-      # cache.agrshv.dev is home-server's harmonia (hosts/home-server/harmonia.nix),
+      # cache.agrshv.dev is magpie's harmonia (hosts/magpie/harmonia.nix),
       # filled by CI building this flake. Priority 30 (set server-side), so it
       # is asked before cache.nixos.org (40), whose Fastly CDN routes badly
       # from the office.

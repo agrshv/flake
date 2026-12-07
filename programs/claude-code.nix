@@ -182,10 +182,10 @@ in
          output, including other architectures' checks; nothing is built)
       3. Build the outputs the change affects for this machine's system:
          `lowprio nix build --no-link .#<output>`.
-         In ~/Documents/flake (the NixOS config) that means work-laptop:
-         `.#nixosConfigurations.work-laptop.config.system.build.toplevel`
-         (home-manager only: `.#nixosConfigurations.work-laptop.config.home-manager.users.${me.user}.home.activationPackage`).
-         Never build home-server or drake: step 2 already evaluates them,
+         In ~/Documents/flake (the NixOS config) that means swift:
+         `.#nixosConfigurations.swift.config.system.build.toplevel`
+         (home-manager only: `.#nixosConfigurations.swift.config.home-manager.users.${me.user}.home.activationPackage`).
+         Never build magpie or drake: step 2 already evaluates them,
          and deploy-rs builds both on their own hosts. Say they were
          evaluated but not built, and ask if a real build seems necessary.
       4. Do not run `nh os switch` or anything that activates a configuration

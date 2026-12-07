@@ -11,7 +11,7 @@ let
   # passwords live in the infra repo's sops file and Bitwarden.
   #
   # Router side, once (WinBox → New Terminal): a user that can only read and
-  # log in over SSH, from home-server only, with the key this service
+  # log in over SSH, from magpie only, with the key this service
   # generates on its first run (printed in its journal):
   #   /user group add name=backup policy=read,ssh,!write,!policy,!sensitive,!ftp,!reboot,!winbox,!web,!telnet,!local,!password,!sniff,!romon,!test,!api,!rest-api
   #   /user add name=backup group=backup address=192.168.88.23/32 password="<long random, never used>"
@@ -26,7 +26,7 @@ let
     text = ''
       key="$STATE_DIRECTORY/id_ed25519"
       if [ ! -f "$key" ]; then
-        ssh-keygen -q -t ed25519 -N "" -C "router-backup@home-server" -f "$key"
+        ssh-keygen -q -t ed25519 -N "" -C "router-backup@magpie" -f "$key"
         echo "Generated a new key; add it to the router's backup user:"
         cat "$key.pub"
       fi

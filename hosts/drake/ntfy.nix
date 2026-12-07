@@ -5,8 +5,10 @@
     # The server's own: NTFY_AUTH_USERS / NTFY_AUTH_TOKENS (declarative auth
     # db entries). Users: `agrshv` (admin, the phone; password in Bitwarden,
     # "drake ntfy") and one write-only publisher per host, `drake` and
-    # `home-server` (random password nobody keeps; they publish with their
-    # token). Read only by ntfy itself, never by a publisher.
+    # `home-server` for magpie (its name before the rename; renaming the user
+    # means a new token in both hosts' secrets). Random passwords nobody
+    # keeps; they publish with their token. Read only by ntfy itself, never by
+    # a publisher.
     "ntfy/env".restartUnits = [ "ntfy-sh.service" ];
     # NTFY_TOKEN=<the `drake` user's token>, for everything on this host that
     # publishes: Alertmanager (./monitoring.nix), ntfy-alert@ / ntfy-ok@

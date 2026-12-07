@@ -73,7 +73,7 @@ in
   assertions = [
     {
       assertion = unguardedHosts == [ ];
-      message = "nginx vhosts missing the geo gate — add them to guardedHosts (or internalHosts/exemptHosts) in hosts/home-server/nginx.nix: ${lib.concatStringsSep ", " unguardedHosts}";
+      message = "nginx vhosts missing the geo gate — add them to guardedHosts (or internalHosts/exemptHosts) in hosts/magpie/nginx.nix: ${lib.concatStringsSep ", " unguardedHosts}";
     }
   ];
 
