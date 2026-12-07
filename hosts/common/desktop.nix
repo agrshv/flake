@@ -102,6 +102,20 @@
   # (home-manager).
   programs.niri.enable = true;
 
+  # Luciole (programs/luciole.nix) as the file picker. The niri module writes
+  # niri-portals.conf, and portal config files are picked whole, never
+  # merged, so the preference is added to that file rather than to `common`.
+  # gnome is the fallback should the luciole backend be missing.
+  xdg.portal = {
+    extraPortals = [ inputs.luciole.packages.${pkgs.stdenv.hostPlatform.system}.default ];
+    config.niri."org.freedesktop.impl.portal.FileChooser" = [
+      "luciole"
+      "gnome"
+    ];
+  };
+  # Trash and remote folders (sftp://, smb://, ...) in Luciole and its picker.
+  services.gvfs.enable = true;
+
   services.displayManager.noctalia-greeter = {
     enable = true;
     package = inputs.noctalia-greeter.packages.${pkgs.stdenv.hostPlatform.system}.default;

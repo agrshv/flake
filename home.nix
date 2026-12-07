@@ -20,6 +20,7 @@
     ./programs/fish.nix
     ./programs/ghostty.nix
     ./programs/git.nix
+    ./programs/luciole.nix
     ./programs/neovim.nix
     ./programs/nh.nix
     ./programs/niri.nix
