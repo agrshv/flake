@@ -201,6 +201,13 @@ let
       default-window-height { fixed 920; }
     }
 
+    // Luciole's Open/Save dialogs (the FileChooser portal) float over the app
+    // that asked, like any other dialog.
+    window-rule {
+      match app-id="dev.noctalia.luciole-chooser"
+      open-floating true
+    }
+
     // Noctalia's translucent surfaces: no xray, so the blur shows what is
     // really behind them. Noctalia publishes its blur regions itself through
     // ext-background-effect.
