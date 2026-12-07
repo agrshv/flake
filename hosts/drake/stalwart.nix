@@ -23,18 +23,30 @@ let
   # be opened by this edition"). nixpkgs' SEL variant
   # (stalwart_1.override { stalwartEnterprise = true; }) is unfree, so not
   # cached, and drake (2 cores, 11 GB) would compile all of Stalwart itself.
-  # Static musl build: nothing to patch. Bump version and hash together
-  # (hash = the release's .sha256 asset, as SRI).
+  # Static musl build: nothing to patch. Bump version and both hashes
+  # together (binary: the release's .sha256 asset, as SRI).
   stalwart = pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
     pname = "stalwart-bin";
     version = "1.2.3";
-    src = pkgs.fetchurl {
+    binary = pkgs.fetchurl {
       url = "https://github.com/stalwartlabs/stalwart/releases/download/v${finalAttrs.version}/stalwart-aarch64-unknown-linux-musl.tar.gz";
       hash = "sha256-Nwq+nLqNg0vNzRTpZApk+VNs+6nkV0VDjbgaRkP7Ogw=";
     };
-    sourceRoot = ".";
+    # Not built from: provision type-checks its plan against
+    # ${package.src}/resources/schema/schema.json.gz, so src is just that
+    # file, from the same tag.
+    src = pkgs.runCommand "stalwart-schema-${finalAttrs.version}" { } ''
+      install -Dm644 ${
+        pkgs.fetchurl {
+          url = "https://raw.githubusercontent.com/stalwartlabs/stalwart/v${finalAttrs.version}/resources/schema/schema.json.gz";
+          hash = "sha256-4wEz7pT1ZPeLGW6a6YwN3fqpYpC0LDaqXVIDzQLoMg4=";
+        }
+      } $out/resources/schema/schema.json.gz
+    '';
+    dontUnpack = true;
     installPhase = ''
       runHook preInstall
+      tar -xzf $binary stalwart
       install -Dm755 stalwart $out/bin/stalwart
       runHook postInstall
     '';
@@ -67,6 +79,7 @@ in
       lib.setFunctionArgs (args: removeAttrs (vendored args) [ "meta" ]) (lib.functionArgs vendored)
     )
     ../../modules/stalwart/provision.nix
+    ./stalwart-provision.nix
   ];
 
   services.stalwart = {
