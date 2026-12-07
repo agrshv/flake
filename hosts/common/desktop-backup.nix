@@ -103,8 +103,6 @@ in
         #                       no deleteFiles (restic only hides; the bucket keeps
         #                       hidden versions 90 days). A stolen laptop is revoked
         #                       without touching the servers' keys
-        # (secrets/desktop.yaml's old ntfy/env is unused since alerts go
-        # through Alertmanager; drop it on the next edit of that file.)
         # Off-box copy of the restic values: Bitwarden, "laptop restic".
         repositoryFile = config.sops.secrets."restic/repository".path;
         passwordFile = config.sops.secrets."restic/password".path;

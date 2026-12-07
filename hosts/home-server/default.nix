@@ -79,7 +79,9 @@
   ntfyAlerts.enable = false;
 
   # NTFY_TOKEN=<token> for the services' own notifications (not alerts):
-  # ./paperless.nix and ./albums-1001.nix publish to drake's ntfy with it.
+  # ./paperless.nix and ./albums-1001.nix publish to drake's ntfy with it. The
+  # token is the `home-server` publisher's, write-only to `documents` and
+  # `albums` (../drake/ntfy.nix).
   sops.secrets."ntfy/env" = { };
 
   nixpkgs.config.allowUnfree = true;

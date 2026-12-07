@@ -13,8 +13,8 @@
     # Loopback, like the alert units: no dependency on the cert or firewall.
     ntfyUrl = "http://127.0.0.1:2586/jobs";
     environmentFiles = [
-      # NTFY_TOKEN, as used by ntfy-alert@ (see ./ntfy.nix).
-      config.sops.secrets."ntfy/env".path
+      # NTFY_TOKEN of the `drake` publisher (see ./ntfy.nix).
+      config.sops.secrets."ntfy/publish-env".path
       config.sops.secrets."jobscout/env".path
     ];
     # `ssh drake sudo jobscout-db list` without a password: Claude reads the
