@@ -26,6 +26,15 @@ in
   home.sessionVariables.SSH_AUTH_SOCK = agentSock;
   systemd.user.sessionVariables.SSH_AUTH_SOCK = agentSock;
 
+  # Tie ssh to the agent in its config too, so it holds where SSH_AUTH_SOCK
+  # isn't inherited, and skip the key files: without an IdentityFile ssh
+  # probes ~/.ssh/id_rsa, id_ed25519 & co. on every connection, which the
+  # Claude Code sandbox denies reading (programs/claude-code.nix).
+  programs.ssh.settings."*" = {
+    IdentityAgent = agentSock;
+    IdentityFile = "none";
+  };
+
   # Start with the session so the agent (and browser biometric unlock) are up
   # before anything needs them. Start-to-tray is an in-app setting. A unit
   # rather than an XDG autostart entry: niri doesn't start
