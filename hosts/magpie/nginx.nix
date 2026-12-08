@@ -37,6 +37,8 @@ let
     "vault.agrshv.dev"
     "jellyfin.agrshv.dev"
     "seerr.agrshv.dev"
+    "notes.agrshv.dev" # ./quartz.nix
+    "deutschland.agrshv.dev" # ./quartz.nix
   ];
 
   # Stricter: LAN and NetBird only, no matter the country. For admin UIs that
