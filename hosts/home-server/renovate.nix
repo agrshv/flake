@@ -63,9 +63,13 @@ in
       RENOVATE_GITHUB_COM_TOKEN = config.sops.secrets."renovate/github-token".path;
     };
     # nix runs the flake.lock updates against the system daemon; git and
-    # openssh fetch the private inputs.
+    # openssh fetch the private inputs. Renovate calls the package managers
+    # from PATH (binarySource "global"), so npm (in nodejs) has to be here
+    # to refresh package-lock.json: without it the lock-file step fails
+    # with an empty "Artifact update problem" (agrshv/resume#4).
     runtimePackages = [
       config.nix.package
+      pkgs.nodejs
       pkgs.openssh
     ];
     settings = {
