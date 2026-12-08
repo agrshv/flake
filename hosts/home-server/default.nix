@@ -42,6 +42,7 @@
     ./paperless.nix
     ./postgresql.nix
     ./qbittorrent.nix
+    ./quartz.nix
     ./redis.nix
     ./renovate.nix
     ./restic.nix

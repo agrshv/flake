@@ -207,6 +207,18 @@ in
               "user:d3spair"
             ];
           }
+          # The wikis' Quartz sites (./quartz.nix): the threat model and the
+          # job search, so only their owner.
+          {
+            domain = [
+              "notes.agrshv.dev"
+              "deutschland.agrshv.dev"
+            ];
+            policy = "two_factor";
+            subject = [
+              "user:d3spair"
+            ];
+          }
           # Grafana on drake (../drake/monitoring.nix) signs everyone it lets
           # in up as an admin, so only admins get there.
           {
