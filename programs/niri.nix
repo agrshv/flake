@@ -41,7 +41,9 @@ let
         keyboard {
             xkb {
                 layout "us,ru"
-                options "grp:alt_shift_toggle"
+                // Caps Lock switches us/ru (Shift+Caps is the real Caps
+                // Lock); its LED is lit while ru is active.
+                options "grp:caps_toggle,grp_led:caps"
             }
             repeat-delay 300
             repeat-rate 50
