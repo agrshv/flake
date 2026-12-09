@@ -42,8 +42,10 @@ let
             xkb {
                 layout "us,ru"
                 // Caps Lock switches us/ru (Shift+Caps is the real Caps
-                // Lock); its LED is lit while ru is active.
-                options "grp:caps_toggle,grp_led:caps"
+                // Lock). No grp_led:caps: noctalia's lock-key toast reads
+                // the Caps LED, so it would announce Caps Lock on every
+                // layout switch.
+                options "grp:caps_toggle"
             }
             repeat-delay 300
             repeat-rate 50
