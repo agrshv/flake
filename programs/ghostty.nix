@@ -18,18 +18,15 @@
       # Ghostty binds ctrl+enter to toggle_fullscreen on Linux by default;
       # unbind it so the key reaches the app (e.g. Claude Code) instead.
       keybind = [ "ctrl+enter=unbind" ];
-      # Shaders run as a chain in list order: snow falls behind the text,
-      # then the cursor warp smear is drawn on top of the result.
-      custom-shader = map (shader: toString (pkgs.fetchurl shader)) [
-        {
-          url = "https://raw.githubusercontent.com/0xhckr/ghostty-shaders/aa6121ba2ddd5251ac75b92729c758fe41256e55/just-snow.glsl";
-          sha256 = "1g8pk2pagsg5hrqyhfpfs81qqflnkwdm3qfgr5fns12ylnxlh88z";
-        }
-        {
+      # Cursor warp smear. A time-driven background shader (the old snowfall)
+      # makes ghostty redraw every frame even when idle, burning GPU/battery;
+      # this one only animates briefly when the cursor moves.
+      custom-shader = toString (
+        pkgs.fetchurl {
           url = "https://raw.githubusercontent.com/sahaj-b/ghostty-cursor-shaders/9ad9158a93c0de0c045e1c6b27df37da698bc8af/ghostty/cursor_warp.glsl";
           sha256 = "1ysibm611rmxwj22qx4zdpg96zgzcb8173s0gsh91s6f6zsp37sq";
         }
-      ];
+      );
     };
   };
 }
