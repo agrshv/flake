@@ -106,14 +106,36 @@
   # without this. Runs headless (no --indicator) so no tray icon appears.
   services.network-manager-applet.enable = true;
 
-  # Qt dark mode
-  qt = {
-    enable = true;
-    platformTheme.name = "kvantum";
-    style = {
-      name = "kvantum";
+  # Qt apps (Telegram, Anki, KDE Connect) take noctalia's palette through
+  # qt5ct/qt6ct: noctalia's `qt` template (programs/noctalia.nix) renders
+  # qt{5,6}ct/colors/noctalia.conf from the wallpaper, and the settings below
+  # select it. Fusion, because it draws with that palette; Kvantum paints its
+  # own SVG theme colours and ignored it. qtct is also the platform theme,
+  # so standard_dialogs sends QFileDialog to the FileChooser portal (luciole)
+  # instead of Qt's own widget dialog. Apps read the palette at startup.
+  #
+  # No qt.style.name: QT_STYLE_OVERRIDE would override qtct's style.
+  #
+  # The qt6ct plugin comes from stable nixpkgs but loads into Telegram from
+  # unstable; both use the same qtbase today. If Qt apps lose the theme after
+  # a flake update, a qtbase mismatch between the two is the first suspect.
+  qt =
+    let
+      for = qtct: {
+        Appearance = {
+          style = "Fusion";
+          custom_palette = true;
+          color_scheme_path = "${config.xdg.configHome}/${qtct}/colors/noctalia.conf";
+          standard_dialogs = "xdgdesktopportal";
+        };
+      };
+    in
+    {
+      enable = true;
+      platformTheme.name = "qtct";
+      qt5ctSettings = for "qt5ct";
+      qt6ctSettings = for "qt6ct";
     };
-  };
 
   # This value determines the Home Manager release that your
   # configuration is compatible with.
