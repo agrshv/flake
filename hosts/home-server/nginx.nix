@@ -37,6 +37,7 @@ let
     "vault.agrshv.dev"
     "jellyfin.agrshv.dev"
     "seerr.agrshv.dev"
+    "money.agrshv.dev" # ./firefly-iii.nix
     "notes.agrshv.dev" # ./quartz.nix
     "deutschland.agrshv.dev" # ./quartz.nix
   ];

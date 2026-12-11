@@ -70,6 +70,9 @@ in
       "/var/lib/wrtag" # import queue db
       "/var/lib/jellyfin" # users, watch history/resume state, library settings
       "/var/lib/kavita" # books (library/), kavita.db: users, reading progress
+      # Firefly III's books are in Postgres (dumped above); this keeps its
+      # app-key (sessions, 2FA secrets), OAuth keys and attachments.
+      "/var/lib/firefly-iii"
       # Media stack config; Sonarr, Radarr, Prowlarr and Seerr keep their
       # databases in Postgres (dumped above). The library itself in /data is not
       # backed up — it is re-downloadable and would dwarf everything else.
@@ -114,6 +117,8 @@ in
       "/var/lib/private/seerr/logs"
       "/var/lib/bazarr/log"
       "/var/lib/vaultwarden/icon_cache"
+      "/var/lib/firefly-iii/cache" # compiled config/routes, rebuilt by its setup unit
+      "/var/lib/firefly-iii/storage/logs"
       "/var/lib/private/forgejo-runner/home/.cache" # job workspaces, fetched actions
       "/root/.cache"
     ];

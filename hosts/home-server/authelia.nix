@@ -219,6 +219,14 @@ in
               "user:d3spair"
             ];
           }
+          # Firefly III (./firefly-iii.nix) signs everyone it lets in on as the
+          # one shared household user: the `budget` group is the whole ACL.
+          # Add a user to it in users.yml (`groups: [budget]`).
+          {
+            domain = "money.agrshv.dev";
+            policy = "two_factor";
+            subject = [ "group:budget" ];
+          }
           # Grafana on drake (../drake/monitoring.nix) signs everyone it lets
           # in up as an admin, so only admins get there.
           {
