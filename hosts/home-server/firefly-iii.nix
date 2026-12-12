@@ -66,6 +66,14 @@ in
   # owner.
   systemd.services.firefly-iii-setup.serviceConfig.ExecStartPre = [ makeAppKey ];
 
+  # Firefly formats money with setlocale(LC_MONETARY, "<lang>.UTF-8"). glibc
+  # only finds NixOS' locales through LOCALE_ARCHIVE, which systemd hands to
+  # php-fpm but php-fpm strips from its workers (clear_env), so every locale
+  # failed ("unable to format monetary amounts"). Russian for the UI language.
+  services.phpfpm.pools.firefly-iii.phpEnv.LOCALE_ARCHIVE =
+    "${config.i18n.glibcLocales}/lib/locale/locale-archive";
+  i18n.extraLocales = [ "ru_RU.UTF-8/UTF-8" ];
+
   services.postgresql = {
     ensureDatabases = [ "firefly-iii" ];
     ensureUsers = [
