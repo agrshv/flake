@@ -222,6 +222,17 @@ in
           # Firefly III (./firefly-iii.nix) signs everyone it lets in on as the
           # one shared household user: the `budget` group is the whole ACL.
           # Add a user to it in users.yml (`groups: [budget]`).
+          #
+          # Except its API: every /api/ route needs a Firefly token (Passport,
+          # `auth:api`), and the nginx-injected REMOTE_USER only logs in the web
+          # routes, so the bypass opens nothing without a token. For scripts
+          # (statement imports) and Waterfly III, which can't do the 2FA
+          # redirect. Still LAN/NetBird only: the name isn't in public DNS.
+          {
+            domain = "money.agrshv.dev";
+            resources = [ "^/api/" ];
+            policy = "bypass";
+          }
           {
             domain = "money.agrshv.dev";
             policy = "two_factor";
