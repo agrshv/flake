@@ -62,6 +62,13 @@ let
         }
     }
 
+    // One clipboard: no primary selection, so middle-click doesn't paste.
+    // Ghostty copies selections to the regular clipboard instead
+    // (programs/ghostty.nix).
+    clipboard {
+        disable-primary
+    }
+
     output "DP-2" {
         mode "1920x1080@239.757"
         variable-refresh-rate

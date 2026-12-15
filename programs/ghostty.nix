@@ -18,6 +18,9 @@
       # Ghostty binds ctrl+enter to toggle_fullscreen on Linux by default;
       # unbind it so the key reaches the app (e.g. Claude Code) instead.
       keybind = [ "ctrl+enter=unbind" ];
+      # Selecting copies to the regular clipboard (Ctrl+V), not only the
+      # primary selection, which niri has off (programs/niri.nix).
+      copy-on-select = "clipboard";
       # Cursor warp smear. A time-driven background shader (the old snowfall)
       # makes ghostty redraw every frame even when idle, burning GPU/battery;
       # this one only animates briefly when the cursor moves.
