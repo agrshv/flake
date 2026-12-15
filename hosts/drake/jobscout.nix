@@ -5,9 +5,10 @@
   sops.secrets."jobscout/env" = { };
 
   # The scout itself lives in github.com/agrshv/jobscout (moved 2026-11-03);
-  # this file keeps what depends on drake. It scores through OpenRouter
-  # (Gemini 3.7 Flash on Vertex) since 2026-11-04, so ollama is off here: the
-  # local qwen3:4b ranked his applications worse than chance.
+  # this file keeps what depends on drake. It scores through OpenRouter since
+  # 2026-11-04 (Gemini 3.7 Flash on Vertex; the module's default, DeepSeek V4.1
+  # Flash 1214 on any zero-retention provider, from jobscout#5), so ollama is
+  # off here: the local qwen3:4b ranked his applications worse than chance.
   services.jobscout = {
     enable = true;
     # Loopback, like the alert units: no dependency on the cert or firewall.
