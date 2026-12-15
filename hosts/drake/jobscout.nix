@@ -20,8 +20,10 @@
     # `ssh drake sudo jobscout-db list` without a password: Claude reads the
     # night's matches from here instead of him copying them out of ntfy.
     dbUsers = [ "agrshv" ];
-    # 05:00 UTC = 10:00 Almaty: yesterday's German ads, read over breakfast.
-    # Clear of postgresqlBackup (02:00) and restic (03:00).
-    onCalendar = "*-*-* 05:00:00";
+    # 21:00 UTC = 02:00 Almaty. Since jobscout searches 16 EU countries
+    # (about 10 min each, ~3 h; TimeoutStartSec 4 h), it starts early enough
+    # to finish before postgresqlBackup (02:00 UTC) and restic (03:00) and to
+    # be read over breakfast.
+    onCalendar = "*-*-* 21:00:00";
   };
 }
