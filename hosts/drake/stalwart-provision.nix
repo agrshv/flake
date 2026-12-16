@@ -30,10 +30,15 @@ in
     # The raw Cloudflare API token Stalwart's DNS automation and ACME DNS-01
     # use (not the KEY=value env file the host's own ACME uses).
     "stalwart/cloudflare-token" = { };
+    # The password of the SMTP2GO SMTP user that every outbound message is
+    # relayed through (route "smtp2go" below).
+    "stalwart/smtp2go-password" = { };
   };
 
-  services.stalwart.credentials.cloudflare-token =
-    config.sops.secrets."stalwart/cloudflare-token".path;
+  services.stalwart.credentials = {
+    cloudflare-token = config.sops.secrets."stalwart/cloudflare-token".path;
+    smtp2go-password = config.sops.secrets."stalwart/smtp2go-password".path;
+  };
 
   services.stalwart.provision = {
     enable = true;
@@ -73,6 +78,22 @@ in
             "secret"
           ];
           update = _: credential "cloudflare-token";
+        }
+        {
+          # The snapshot exports the relay's login as { "@type" = "None"; },
+          # and provisioning that wiped it: SMTP2GO then refused every
+          # outbound message with "550 relay access denied".
+          path = [
+            "MtaRoute"
+            "objects"
+            "mtaroute-smtp2go"
+            "auth"
+          ];
+          update = _: {
+            "@type" = "Basic";
+            username = "unsent2384";
+            secret = credential "smtp2go-password";
+          };
         }
       ] objects
     );

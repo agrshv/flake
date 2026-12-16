@@ -1,5 +1,95 @@
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
+  # Russian voice-over studios, matched in the release title (RuTracker names
+  # the studio there), as own custom formats outside the TRaSH guide.
+  # Recyclarr reads them from a local resource provider declared in its
+  # settings.yml, and only formats it syncs keep a score
+  # (reset_unmatched_scores zeroes the rest daily). The trash id is the
+  # attribute name prefixed; the names carry "(RU VO)" so they can't collide
+  # with a guide format, which would make recyclarr skip both.
+  voiceovers = {
+    softbox = {
+      name = "SoftBox";
+      regex = "\\bsoft[ ._-]?box\\b";
+    };
+    lostfilm = {
+      name = "LostFilm";
+      regex = "\\blost[ ._-]?film\\b";
+    };
+    hdrezka = {
+      name = "HDRezka";
+      regex = "\\bhd[ ._-]?rezka\\b";
+    };
+    newstudio = {
+      name = "NewStudio";
+      regex = "\\bnew[ ._-]?studio\\b";
+    };
+    tvshows = {
+      name = "TVShows";
+      regex = "\\btv[ ._-]?shows\\b";
+    };
+    anilibria = {
+      name = "AniLibria";
+      regex = "\\bani[ ._-]?libria\\b";
+    };
+  };
+  voiceoverId = key: "agrshv-${key}";
+  voiceoverFormats = pkgs.linkFarm "recyclarr-custom-formats" (
+    lib.mapAttrsToList (key: vo: {
+      name = "${key}.json";
+      path = pkgs.writeText "${key}.json" (
+        builtins.toJSON {
+          trash_id = voiceoverId key;
+          name = "${vo.name} (RU VO)";
+          includeCustomFormatWhenRenaming = false;
+          specifications = [
+            {
+              inherit (vo) name;
+              implementation = "ReleaseTitleSpecification";
+              negate = false;
+              required = true;
+              fields.value = vo.regex;
+            }
+          ];
+        }
+      );
+    }) voiceovers
+  );
+  recyclarrSettings = (pkgs.formats.yaml { }).generate "recyclarr-settings.yml" {
+    resource_providers =
+      map
+        (service: {
+          name = "agrshv-${service}";
+          type = "custom-formats";
+          path = "${voiceoverFormats}";
+          inherit service;
+        })
+        [
+          "sonarr"
+          "radarr"
+        ];
+  };
+
+  # Preferred voice-overs score 20000 in the profiles below. Quality groups
+  # (WEB 1080p ranks WEBDL and WEBRip as equal) still come first; within one,
+  # 20000 outweighs a single -10000 TRaSH penalty (x265 (HD), No-RlsGroup,
+  # Bad Dual Groups, Dubs Only: RuTracker releases often hit one) and clears
+  # the 10000 upgrade-until score of every profile here, so the grab is final.
+  voiceoverScores = keys: profileTrashId: {
+    trash_ids = map voiceoverId keys;
+    assign_scores_to = [
+      {
+        trash_id = profileTrashId;
+        score = 20000;
+      }
+    ];
+  };
+
   # Arr API keys are pinned from sops through each service's environment file,
   # so recyclarr (and anything else wired up by hand) keeps working across
   # reinstalls. The files are read by systemd as root, so the secrets keep the
@@ -61,6 +151,12 @@ in
       "/data/media/anime" = shared;
       "/data/media/movies" = shared;
     };
+
+  # Recyclarr only creates a comment-only settings.yml when it's missing, so a
+  # symlink in its place is left alone.
+  systemd.tmpfiles.settings."10-recyclarr"."/var/lib/recyclarr/settings.yml"."L+".argument = "${
+    recyclarrSettings
+  }";
 
   sops.secrets = {
     "nixflix/sonarr/api_key" = { };
@@ -175,6 +271,22 @@ in
         api_key._secret = config.sops.secrets."nixflix/sonarr/api_key".path;
         delete_old_custom_formats = true;
         quality_definition.type = "series";
+        # Series in a Russian voice-over by the studios she likes; K-dramas in
+        # SoftBox's (it dubs only Asian dramas, so it needs no series filter).
+        # Anime only in AniLibria's; without one, the TRaSH fansub pick stands
+        # and Bazarr adds Russian subtitles.
+        custom_formats = [
+          # WEB-1080p (Alternative)
+          (voiceoverScores [
+            "softbox"
+            "lostfilm"
+            "hdrezka"
+            "newstudio"
+            "tvshows"
+          ] "9d142234e45d6143785ac55f5a9e8dc9")
+          # [Anime] Remux-1080p
+          (voiceoverScores [ "anilibria" ] "20e0fc959f1f1704bed501f23bdae76f")
+        ];
         quality_profiles = [
           {
             # WEB-1080p
@@ -206,6 +318,19 @@ in
         # one rejected most encodes of older films outright (1080p Bluray under
         # 3.1 GB), and there is only one table per instance.
         quality_definition.type = "movie";
+        # Films in HDRezka's or TVShows' voice-over; a full dub gets no bonus.
+        custom_formats =
+          map
+            (voiceoverScores [
+              "hdrezka"
+              "tvshows"
+            ])
+            [
+              # HD Bluray + WEB
+              "d1d67249d3890e49bc12e275d989a7e9"
+              # [SQP] SQP-1 (1080p)
+              "0896c29d74de619df168d23b98104b22"
+            ];
         quality_profiles = [
           {
             # HD Bluray + WEB: TRaSH's general-purpose 1080p profile, minimum

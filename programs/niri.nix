@@ -41,7 +41,11 @@ let
         keyboard {
             xkb {
                 layout "us,ru"
-                options "grp:alt_shift_toggle"
+                // Caps Lock switches us/ru (Shift+Caps is the real Caps
+                // Lock). No grp_led:caps: noctalia's lock-key toast reads
+                // the Caps LED, so it would announce Caps Lock on every
+                // layout switch.
+                options "grp:caps_toggle"
             }
             repeat-delay 300
             repeat-rate 50
@@ -56,6 +60,13 @@ let
         mouse {
             accel-profile "flat"
         }
+    }
+
+    // One clipboard: no primary selection, so middle-click doesn't paste.
+    // Ghostty copies selections to the regular clipboard instead
+    // (programs/ghostty.nix).
+    clipboard {
+        disable-primary
     }
 
     output "DP-2" {

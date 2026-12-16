@@ -455,12 +455,17 @@ in
           # niri: renders ~/.config/niri/noctalia.kdl, included (optional=true)
           # from programs/niri.nix. btop: writes a noctalia theme
           # and selects it in btop.conf (created by btop on first run).
+          #
+          # qt: renders qt{5,6}ct/colors/noctalia.conf, which the qt{5,6}ct
+          # settings in home.nix select. No apply hook; Qt apps pick up a new
+          # palette when restarted.
           builtin_ids = [
             "btop"
             "ghostty"
             "gtk3"
             "gtk4"
             "niri"
+            "qt"
           ];
           enable_community_templates = true;
           # discord: writes three stylesheets into the themes directory

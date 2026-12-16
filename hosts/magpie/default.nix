@@ -32,6 +32,7 @@
     ./harmonia.nix
     ./hardening.nix
     ./dufs.nix
+    ./firefly-iii.nix
     ./immich.nix
     ./jellyfin.nix
     ./kavita.nix
