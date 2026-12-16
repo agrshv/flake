@@ -34,6 +34,11 @@ let
       name = "grafana";
       port = 3000;
     }
+    # Not the alerting path, but drake-local all the same (./headscale.nix).
+    {
+      name = "headscale";
+      port = 9095;
+    }
   ];
 
   # Node Exporter Full (grafana.com/grafana/dashboards/1860). Its datasource is

@@ -23,6 +23,7 @@
       "/var/lib/stalwart" # the frozen 0.16 store, until 1.0 has proved itself
       "/var/lib/stalwart-migrate" # migration state: rollback needs it
       "/var/lib/netbird" # peer identity: keeps the overlay address across reinstalls
+      "/var/lib/headscale" # the tailnet: users, nodes and their addresses, keys (sqlite)
       "/var/lib/private/jobscout" # seen ads and his applied/skipped labels (DynamicUser, so the real path)
       "/etc/ssh" # host keys — known_hosts pins them
       "/var/lib/sops-nix" # post-quantum age key — sops decrypts with it
@@ -36,11 +37,13 @@
     # there is no dump tool short of the DB's own snapshots — stop the
     # server for the run, exactly like magpie pauses its sqlite
     # writers. Senders retry; a few quiet minutes at 03:00 cost nothing.
+    # Headscale's sqlite (WAL) likewise: with it stopped, tunnels that are up
+    # keep working, and clients reconnect to the control server afterwards.
     backupPrepareCommand = ''
-      systemctl stop stalwart.service
+      systemctl stop stalwart.service headscale.service
     '';
     backupCleanupCommand = ''
-      systemctl start stalwart.service
+      systemctl start stalwart.service headscale.service
     '';
 
     # Time-based retention, as on magpie (see the reasoning there).
