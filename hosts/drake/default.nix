@@ -1,10 +1,14 @@
 {
   me,
   config,
+  lib,
   pkgs,
   inputs,
   ...
 }:
+let
+  tailnet = import ../common/tailnet.nix;
+in
 {
   imports = [
     ./disko.nix
@@ -58,19 +62,32 @@
 
   networking.hostName = "drake";
 
-  # drake is the NetBird routing peer / exit node, so it needs IP forwarding:
-  # "server" is what makes the module set net.ipv4.conf.all.forwarding and
-  # net.ipv6.conf.all.forwarding. Nothing else on the box turns forwarding on
-  # (the old AmneziaWG module's networking.nat used to, for v4 only), so this
-  # line is what keeps exit-node routing alive.
+  # drake is the tailnet's exit node and the subnet router for the networks
+  # the home ISP interferes with (../common/tailnet.nix), so it needs IP
+  # forwarding: "server" is what makes the module set
+  # net.ipv4.conf.all.forwarding and net.ipv6.conf.all.forwarding. Nothing
+  # else on the box turns forwarding on, so this line is what keeps routing
+  # alive.
   #
-  # Masquerading is deliberately not configured here: the NetBird client
-  # installs its own NAT rules for the routes it serves, toggled per-route in
-  # the dashboard, so there is no networking.nat on drake at all. NB: the peer
-  # port (udp/51820) is opened in the NixOS firewall by the
-  # module, but the OCI security list gates it a second time; without that
-  # peers never connect directly and every flow falls back to a TURN relay.
-  services.netbird.useRoutingFeatures = "server";
+  # Masquerading is deliberately not configured here: tailscaled SNATs what it
+  # forwards for the exit node and subnet routes itself, so there is no
+  # networking.nat on drake at all. Headscale's policy approves both
+  # advertisements on its own (autoApprovers, ./headscale.nix). NB: the peer
+  # port (udp/41641) is opened in the NixOS firewall by the module, but the
+  # OCI security list gates it a second time; without that peers never
+  # connect directly and every flow falls back to a DERP relay.
+  #
+  # --accept-dns=false: drake keeps its own resolver (mail needs DNS that
+  # doesn't depend on blocky at home) and knows the peers from /etc/hosts
+  # (../common/nixos.nix).
+  services.tailscale = {
+    useRoutingFeatures = "server";
+    extraSetFlags = [
+      "--advertise-exit-node"
+      "--advertise-routes=${lib.concatStringsSep "," (lib.attrValues tailnet.routes)}"
+      "--accept-dns=false"
+    ];
+  };
 
   time.timeZone = "UTC";
 

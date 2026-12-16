@@ -8,6 +8,7 @@
 let
   # MaxMind GeoLite2 country DB, refreshed by services.geoipupdate below.
   geoipDb = "${config.services.geoipupdate.settings.DatabaseDirectory}/GeoLite2-Country.mmdb";
+  tailnet = import ../common/tailnet.nix;
 
   # Per-vhost guard: drop anything that isn't allowed. 444 closes the
   # connection with no response (stealthier than 403 for scanners); swap to
@@ -42,7 +43,7 @@ let
     "deutschland.agrshv.dev" # ./quartz.nix
   ];
 
-  # Stricter: LAN and NetBird only, no matter the country. For admin UIs that
+  # Stricter: LAN and tailnet only, no matter the country. For admin UIs that
   # nobody outside the house needs (the media stack's plumbing).
   internalGuard = ''
     if ($geo_internal = block) { return 444; }
@@ -59,7 +60,7 @@ let
   # Vhosts deliberately outside both gates.
   exemptHosts = [
     "_" # the catch-all default server below: listens on :80 only, serves nothing
-    "blocky-metrics" # :9110, NetBird-only by firewall, /metrics only (./metrics.nix)
+    "blocky-metrics" # :9110, tailnet-only by firewall, /metrics only (./metrics.nix)
   ];
 
   # guardedHosts can't be derived from config.services.nginx.virtualHosts —
@@ -169,8 +170,8 @@ in
         }
 
         # Loopback + RFC1918 are always allowed (the DB returns no country for
-        # them), so local and LAN access is never geo-blocked. The NetBird
-        # overlay (wt0, 100.78.0.0/16) is likewise trusted so VPN peers aren't
+        # them), so local and LAN access is never geo-blocked. The tailnet
+        # (tailscale0, ${tailnet.prefix}) is likewise trusted so its peers aren't
         # dropped by the country gate (MaxMind returns no country for it).
         geo $geo_internal {
           default        block;
@@ -179,7 +180,7 @@ in
           10.0.0.0/8     allow;
           172.16.0.0/12  allow;
           192.168.0.0/16 allow;
-          100.78.0.0/16  allow;
+          ${tailnet.prefix} allow;
         }
 
         map $geoip2_country_iso $geo_country_allowed {

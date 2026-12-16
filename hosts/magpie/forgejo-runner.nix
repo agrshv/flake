@@ -68,12 +68,13 @@ in
       }
     );
   };
-  # Containers' aardvark-dns forwards to the host's resolv.conf by default,
-  # which is NetBird's resolver. That one answers plain (non-EDNS) queries with
-  # uncompressed responses over 512 bytes and no TC bit — 588 bytes for
+  # Containers' aardvark-dns forwards to the host's resolv.conf by default.
+  # When that was NetBird's resolver, it answered plain (non-EDNS) queries
+  # with uncompressed responses over 512 bytes and no TC bit — 588 bytes for
   # registry.npmjs.org AAAA — which aardvark drops, so musl images (job
-  # containers) fail with EAI_AGAIN. Blocky (./blocky.nix) compresses and
-  # stays well under, and answers git.agrshv.dev itself for actions/checkout;
+  # containers) failed with EAI_AGAIN. Pinned since: blocky (./blocky.nix)
+  # compresses and stays well under, and answers git.agrshv.dev itself for
+  # actions/checkout;
   # Cloudflare is the fallback if blocky is down.
   virtualisation.containers.containersConf.settings.containers.dns_servers = [
     "192.168.88.23"

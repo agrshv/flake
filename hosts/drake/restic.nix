@@ -22,7 +22,7 @@
       "/var/lib/stalwart-v1" # the mail store — accounts, mail, certs, DKIM
       "/var/lib/stalwart" # the frozen 0.16 store, until 1.0 has proved itself
       "/var/lib/stalwart-migrate" # migration state: rollback needs it
-      "/var/lib/netbird" # peer identity: keeps the overlay address across reinstalls
+      "/var/lib/tailscale" # node identity: rejoins the tailnet as the same node after a reinstall
       "/var/lib/headscale" # the tailnet: users, nodes and their addresses, keys (sqlite)
       "/var/lib/private/jobscout" # seen ads and his applied/skipped labels (DynamicUser, so the real path)
       "/etc/ssh" # host keys — known_hosts pins them

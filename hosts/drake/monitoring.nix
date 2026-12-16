@@ -6,6 +6,7 @@
 }:
 let
   grafanaDir = config.services.grafana.dataDir;
+  tailnet = import ../common/tailnet.nix;
 
   magpieJobs = [
     {
@@ -63,8 +64,8 @@ in
   #   Grafana reads both.
   #
   # Grafana: https://grafana.agrshv.dev, through nginx (./nginx.nix) and
-  # Authelia on magpie, NetBird peers only. The name exists only in
-  # NetBird's agrshv.dev zone (CNAME to drake.netbird.cloud), not in public DNS.
+  # Authelia on magpie, tailnet peers only. The name exists only as a
+  # MagicDNS record (../drake/headscale.nix), not in public DNS.
   # Break-glass when magpie (and so Authelia) is down:
   #   ssh -L 3000:127.0.0.1:3000 drake  → http://localhost:3000, user admin,
   #   password from `ssh drake sudo cat /var/lib/grafana/admin-password`.
@@ -91,7 +92,7 @@ in
               labels.host = "drake";
             }
             {
-              targets = [ "magpie.netbird.cloud:9100" ];
+              targets = [ "magpie.ts.agrshv.dev:9100" ];
               labels.host = "magpie";
             }
           ];
@@ -113,7 +114,7 @@ in
         job_name = job.name;
         static_configs = [
           {
-            targets = [ "magpie.netbird.cloud:${toString job.port}" ];
+            targets = [ "magpie.ts.agrshv.dev:${toString job.port}" ];
             labels.host = "magpie";
           }
         ];
@@ -133,7 +134,7 @@ in
 
   services.victorialogs = {
     enable = true;
-    # magpie uploads its journal over NetBird; the firewall below keeps
+    # magpie uploads its journal over the tailnet; the firewall below keeps
     # this off the public interface.
     listenAddress = ":9428";
     extraOptions = [ "-retentionPeriod=30d" ];
@@ -233,10 +234,10 @@ in
   # readable message. Same topic and token as the unit-failure alerts.
   services.prometheus.alertmanager = {
     enable = true;
-    # Loopback for vmalert, plus the NetBird interface for pushed alerts (the
-    # laptop, infra CI); the firewall below opens it on wt0 only. No auth of
-    # its own: NetBird's policies (infra repo, netbird/access.tf) let only
-    # `admins` and `servers` reach drake on ports other than 443/2443.
+    # Loopback for vmalert, plus the tailnet for pushed alerts (the laptop,
+    # infra CI on magpie's runner); the firewall below opens it on tailscale0
+    # only. No auth of its own: the Headscale policy (./headscale.nix) lets
+    # only swift and the servers reach drake on ports other than 443/2443.
     listenAddress = "0.0.0.0";
     port = 9093;
     # Provides NTFY_TOKEN (the `drake` publisher, ./ntfy.nix), substituted
@@ -419,7 +420,7 @@ in
   '';
 
   # VictoriaLogs ingest from magpie; Alertmanager for pushed alerts.
-  networking.firewall.interfaces.wt0.allowedTCPPorts = [
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [
     9428
     9093
   ];
@@ -431,16 +432,16 @@ in
     forceSSL = true;
     useACMEHost = "grafana.agrshv.dev";
     extraConfig = ''
-      # NetBird peers only (the address comes from the SNI router's PROXY header).
-      allow 100.78.0.0/16;
+      # Tailnet peers only (the address comes from the SNI router's PROXY header).
+      allow ${tailnet.prefix};
       deny all;
     '';
-    # Forward-auth against Authelia on magpie, over NetBird. By address,
-    # not name: nginx resolves proxy_pass hosts once at startup, and NetBird's
-    # resolver may not be up yet at boot. magpie's nginx admits the
-    # overlay range through its country gate.
+    # Forward-auth against Authelia on magpie, over the tailnet. By address,
+    # not name: nginx resolves proxy_pass hosts once at startup, and a name
+    # would pin whatever it resolved to then. magpie's nginx admits the
+    # tailnet through its country gate.
     locations."/internal/authelia/authz" = {
-      proxyPass = "https://100.78.44.236/api/authz/auth-request";
+      proxyPass = "https://${tailnet.hosts.magpie}/api/authz/auth-request";
       recommendedProxySettings = false;
       extraConfig = ''
         internal;

@@ -38,7 +38,7 @@
     ./kavita.nix
     ./miniflux.nix
     ./navidrome.nix
-    ./netbird.nix
+    ./tailscale.nix
     ./nginx.nix
     ./paperless.nix
     ./postgresql.nix

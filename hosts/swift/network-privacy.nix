@@ -29,8 +29,8 @@
   };
 
   # LLMNR and mDNS both answer for "swift" on the LAN, and LLMNR is what
-  # Responder-style poisoning feeds on. NetBird names (*.netbird.cloud) are
-  # unicast DNS on wt0 and don't need either.
+  # Responder-style poisoning feeds on. Tailnet names (*.ts.agrshv.dev) are
+  # unicast MagicDNS on tailscale0 and don't need either.
   services.resolved.settings.Resolve = {
     LLMNR = false;
     MulticastDNS = false;
@@ -39,8 +39,9 @@
   networking.firewall = {
     allowPing = false;
 
-    # sshd only over NetBird.
-    interfaces.wt0.allowedTCPPorts = [ 22 ];
+    # sshd only over the tailnet (and only if the Headscale policy ever lets a
+    # peer reach this host; today none may).
+    interfaces.tailscale0.allowedTCPPorts = [ 22 ];
 
     # KDE Connect (programs.kdeconnect in common/desktop.nix opens 1714-1764
     # both ways). With its broadcasts off (below) the phone does the finding:

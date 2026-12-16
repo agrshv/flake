@@ -85,7 +85,7 @@ in
     UMask = "0007";
   };
 
-  # LAN/NetBird only: in internalHosts in ./nginx.nix.
+  # LAN/tailnet only: in internalHosts in ./nginx.nix.
   services.nginx.virtualHosts."qbittorrent.agrshv.dev" = {
     forceSSL = true;
     useACMEHost = "agrshv.dev";

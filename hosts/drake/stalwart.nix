@@ -142,7 +142,7 @@ in
   ];
 
   # ManageSieve, for clients that edit filters directly (Thunderbird's
-  # sieve add-on): NetBird peers only, not the internet. Filters are also
+  # sieve add-on): tailnet peers only, not the internet. Filters are also
   # editable in the web admin and over JMAP on 443.
-  networking.firewall.interfaces.wt0.allowedTCPPorts = [ 4190 ];
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 4190 ];
 }

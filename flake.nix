@@ -266,7 +266,7 @@
       # magpie builds its own closures), and asks once for the sudo
       # password (Bitwarden: "home-server sudo" / "drake sudo"). Activation
       # rolls back on its own unless deploy-rs can still reach the box
-      # afterwards, so a firewall or netbird mistake can't lock it out.
+      # afterwards, so a firewall or tailnet mistake can't lock it out.
       deploy = {
         sshUser = me.user;
         user = "root";

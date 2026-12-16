@@ -8,8 +8,8 @@
   # own name.
   baseDomain = "ts.agrshv.dev";
 
-  # Tailscale clients expect addresses inside 100.64.0.0/10. A /24 well clear
-  # of NetBird's 100.78.0.0/16, so the two never overlap while both exist.
+  # Tailscale clients expect addresses inside 100.64.0.0/10. Allowlists that
+  # trust the tailnet (nginx gates, tinyproxy) use this.
   prefix = "100.64.0.0/24";
 
   # Headscale hands addresses out sequentially from the prefix and can't pin
@@ -22,7 +22,7 @@
     drake = "100.64.0.1"; # tag:server, tag:exit
     magpie = "100.64.0.2"; # tag:server
     swift = "100.64.0.3"; # user agrshv
-    shiba = "100.64.0.4"; # user agrshv, Android phone
+    starling = "100.64.0.4"; # user agrshv, Android phone
     ipad = "100.64.0.5"; # user valera
   };
 
