@@ -40,13 +40,13 @@ cd ~/Documents/flake && git pull
 read -rs pw && printf '%s' "$pw" > /tmp/disk.key && unset pw
 
 nix run github:nix-community/nixos-anywhere -- \
-  --flake .#work-laptop \
-  --generate-hardware-config nixos-facter ./hosts/work-laptop/facter.json \
+  --flake .#swift \
+  --generate-hardware-config nixos-facter ./hosts/swift/facter.json \
   --disk-encryption-keys /tmp/disk.key /tmp/disk.key \
   --target-host nixos@<target-ip>
 
 shred -u /tmp/disk.key
-git commit -am "chore(work-laptop): regenerate facter report" && git push
+git commit -am "chore(swift): regenerate facter report" && git push
 ```
 
 `--generate-hardware-config` runs `nixos-facter` on the live target and writes
@@ -58,7 +58,7 @@ hardware changed since the report was last generated. Each host reads
 Target disk is `disko.devices.disk.main.device`. The shared default is
 `/dev/nvme0n1`; a host whose disk differs — or that gets installed next to a
 removable stick worth not formatting — pins its real `/dev/disk/by-id/…` in its
-own `default.nix`, as `work-laptop` does. Find the path on the live target with
+own `default.nix`, as `swift` does. Find the path on the live target with
 `ls -l /dev/disk/by-id/ | grep -v -e part -e wwn -e eui`.
 
 nixos-anywhere cannot install the machine it runs on, and its no-USB kexec mode
@@ -78,16 +78,16 @@ git clone https://github.com/agrshv/flake && cd flake
 nix flake lock --override-input work path:/run/media/nixos/<stick>/flake-work
 
 # refresh the hardware report from this machine
-sudo nix run --inputs-from . nixpkgs#nixos-facter -- -o hosts/work-laptop/facter.json
+sudo nix run --inputs-from . nixpkgs#nixos-facter -- -o hosts/swift/facter.json
 git add -A
 
 read -rs pw && printf '%s' "$pw" | sudo tee /tmp/disk.key >/dev/null && unset pw
 lsblk -d -o NAME,SIZE,MODEL,SERIAL
-sudo disko-install --flake .#work-laptop      # host pins its disk; no --disk needed
+sudo disko-install --flake .#swift      # host pins its disk; no --disk needed
 ```
 
 Alternative to the stick: `ssh -A nixos@<ip>` from a machine whose agent has
-the GitHub key, then `sudo -E disko-install --flake github:agrshv/flake#work-laptop`
+the GitHub key, then `sudo -E disko-install --flake github:agrshv/flake#swift`
 (`-E` keeps `SSH_AUTH_SOCK` for root). Commit the regenerated facter report
 from the installed system afterwards.
 
@@ -108,7 +108,7 @@ Two things the netbird-only access path forces:
    module reads the legacy `config.json`, not the ≥0.75 profile files: if the
    source layout is `default.json`, copy it to `config.json`), and on a
    reinstall **`/var/lib/sops-nix`**, or the age key changes and no sops secret
-   decrypts — same failure mode as home-server, `secrets/drake.yaml` included
+   decrypts — same failure mode as magpie, `secrets/drake.yaml` included
    — plus **`/etc/ssh`**, so the host key that `known_hosts` pins stays. Stalwart's
    `/var/lib/stalwart` must be restored the same way (or from a backup) before
    the container first starts, or it initialises an empty mail store.
@@ -151,7 +151,7 @@ https://ntfy.agrshv.dev:2443. Subscribe in the ntfy app with the `agrshv`
 login ("drake ntfy" in Bitwarden); the server is `deny-all`, so an
 unauthenticated client sees nothing.
 
-Backups go to the same B2 bucket as home-server under a `/drake` prefix,
+Backups go to the same B2 bucket as magpie under a `/drake` prefix,
 sharing its repo password. The module installs a wrapper that already carries
 the repository, password and S3 credentials — use it rather than plain
 `restic` (passing `-r` on top of it errors out):
@@ -221,7 +221,7 @@ loginctl terminate-user d3spair && pkill -u d3spair
 
 ```sh
 nh os switch                         # this machine
-nix run .#deploy -- .#home-server    # one server
+nix run .#deploy -- .#magpie    # one server
 nix run .#deploy -- .#drake
 nix run .#deploy -- .                # both servers
 ```

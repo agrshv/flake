@@ -22,7 +22,7 @@
     inputs.jobscout.nixosModules.default
   ];
 
-  # Same scheme as home-server: the host decrypts only with a post-quantum age
+  # Same scheme as magpie: the host decrypts only with a post-quantum age
   # key generated on the box (`age-keygen -pq`, see .sops.yaml). sops-nix fails
   # if keyFile is missing, so carry it across a reinstall (--extra-files,
   # INSTALL.md) or generate a new one and re-add its recipient.
@@ -73,8 +73,8 @@
 
   time.timeZone = "UTC";
 
-  # Login/sudo password hash, shared with home-server (secrets/users.yaml, see
-  # ../home-server/default.nix). With mutableUsers it only applies at user
+  # Login/sudo password hash, shared with magpie (secrets/users.yaml, see
+  # ../magpie/default.nix). With mutableUsers it only applies at user
   # creation; the live box gets it via `passwd`. Plaintext: Bitwarden,
   # "agrshv login".
   sops.secrets."user/hashed-password" = {

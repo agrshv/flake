@@ -115,7 +115,7 @@
 
       # Stamp each host with the commit it was built from, so
       # `nixos-version --configuration-revision` on a box that was deployed by
-      # hand (home-server, drake) says exactly what is running there.
+      # hand (magpie, drake) says exactly what is running there.
       revision = {
         system.configurationRevision = self.rev or self.dirtyRev or "dirty";
       };
@@ -219,10 +219,10 @@
     in
     {
       nixosConfigurations = {
-        work-laptop = mkWorkstation "work-laptop";
+        swift = mkWorkstation "swift";
 
         # Headless. Deployed with deploy-rs; see `deploy` below.
-        home-server = mkServer { host = "home-server"; };
+        magpie = mkServer { host = "magpie"; };
 
         # Oracle Cloud Ampere VM (aarch64, UEFI, virtio). Headless; no LUKS.
         # Install: see INSTALL.md "drake". Deployed with deploy-rs.
@@ -243,7 +243,7 @@
 
       # Every host's system closure, grouped by the platform it builds on.
       # `nix flake check --no-build` evaluates them all (what CI runs); a plain
-      # `nix flake check` also builds this machine's x86_64 hosts, home-server
+      # `nix flake check` also builds this machine's x86_64 hosts, magpie
       # included — slow, so only when a real build is wanted.
       # Plus `treefmt`, which fails if any file isn't formatted or linted clean.
       checks = nixpkgs.lib.genAttrs systems (
@@ -256,14 +256,14 @@
         // {
           treefmt = treefmt.${sys}.config.build.check self;
           # No deploy-rs deployChecks: even its schema check takes every node's
-          # profile as input, so it would build home-server and drake here.
+          # profile as input, so it would build magpie and drake here.
           # `deploy` validates the same schema itself before it does anything.
         }
       );
 
-      # `nix run .#deploy -- .#home-server` (or `.#drake`, or `.` for both).
+      # `nix run .#deploy -- .#magpie` (or `.#drake`, or `.` for both).
       # Logs in as me.user, builds on the target itself (drake is aarch64, and
-      # home-server builds its own closures), and asks once for the sudo
+      # magpie builds its own closures), and asks once for the sudo
       # password (Bitwarden: "home-server sudo" / "drake sudo"). Activation
       # rolls back on its own unless deploy-rs can still reach the box
       # afterwards, so a firewall or netbird mistake can't lock it out.
@@ -273,13 +273,13 @@
         interactiveSudo = true;
         remoteBuild = true;
         nodes = {
-          home-server = mkNode "home-server" "home-server.agrshv.dev";
+          magpie = mkNode "magpie" "magpie.agrshv.dev";
           drake = mkNode "drake" "drake";
         };
       };
 
       # --skip-checks: deploy-rs otherwise runs a plain `nix flake check` first,
-      # which builds every check for this machine — home-server's whole system
+      # which builds every check for this machine — magpie's whole system
       # included. CI already evaluates every host on each push.
       apps.${system}.deploy =
         let
@@ -292,7 +292,7 @@
               exec ${nixpkgs.lib.getExe' pkgs.deploy-rs "deploy"} --skip-checks "$@"
             ''
           );
-          meta.description = "Deploy home-server and drake with deploy-rs";
+          meta.description = "Deploy magpie and drake with deploy-rs";
         };
 
       packages.${system}.installer-iso = self.nixosConfigurations.installer.config.system.build.isoImage;

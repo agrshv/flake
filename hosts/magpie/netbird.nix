@@ -16,7 +16,7 @@
   #   • ephemeral off: an ephemeral peer is deleted while it is offline;
   #   • no auto-assigned groups: agrshv/infra (netbird/groups.tf) sets this
   #     peer's groups by peer ID. A fresh registration gets a new ID, so update
-  #     local.peers.home_server there and apply.
+  #     local.peers.magpie there and apply.
   # Revoking a key doesn't disconnect peers that already registered with it.
   #
   # No `login.systemdDependencies` entry despite what the option's example
@@ -39,7 +39,7 @@
   # "client" relaxes the reverse-path filter from strict to loose; without it,
   # replies arrive on wt0 for addresses the kernel expects on the uplink, and
   # strict rpfilter drops them — the route installs but nothing gets through.
-  # Same reason as work-laptop, which uses drake as an exit node.
+  # Same reason as swift, which uses drake as an exit node.
   services.netbird.useRoutingFeatures = "client";
 
   services.netbird.clients.default.login = {

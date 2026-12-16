@@ -18,7 +18,7 @@ let
 
   # restic reads a read-only btrfs snapshot of /home, not the live tree:
   # browsers and Electron apps write their SQLite databases constantly and
-  # can't be paused the way home-server pauses its services. The snapshot
+  # can't be paused the way magpie pauses its services. The snapshot
   # lives on the root subvolume (same filesystem, so it is instant) and is
   # bind-mounted over /home inside the backup unit, so restic records the
   # real /home/... paths and a restore needs no path juggling. It is replaced
@@ -93,7 +93,7 @@ in
       services.restic.backups.${host} = {
         initialize = true;
 
-        # secrets/desktop.yaml, same format as home-server's (see its restic.nix):
+        # secrets/desktop.yaml, same format as magpie's (see its restic.nix):
         #   restic/repository : "s3:https://<b2 s3 endpoint>/<bucket>/laptop" —
         #                       `laptop`, not the hostname: it must sit under the
         #                       prefix its B2 key is restricted to
@@ -148,11 +148,14 @@ in
         # Don't let a lid close cut an upload short.
         inhibitsSleep = true;
 
-        # Time-based retention, as on the servers (see home-server's restic.nix).
+        # Time-based retention, as on the servers (see magpie's restic.nix).
         pruneOpts = [
           "--keep-within-daily 7d"
           "--keep-within-weekly 35d"
           "--keep-within-monthly 12m"
+          # One machine per repo: don't split the history by hostname, so
+          # a rename (work-laptop -> swift) keeps pruning the old snapshots.
+          "--group-by paths"
         ];
         checkOpts = [ "--read-data-subset=5%" ];
 

@@ -16,7 +16,7 @@ in
   # 192.168.88.23 (Quad9 as fallback while blocky is down) and redirects any
   # other plain DNS from the LAN to itself. The NetBird side is a nameserver
   # group in the infra repo (netbird/dns.tf): 100.78.44.236:5053, all domains,
-  # for the `clients` group — home-server itself stays out, so its own lookups
+  # for the `clients` group — magpie itself stays out, so its own lookups
   # don't depend on blocky being up. Peer names (*.netbird.cloud) are still
   # answered by each peer's NetBird resolver before anything reaches here.
   #
@@ -93,7 +93,7 @@ in
       # journal.
       queryLog.type = "none";
 
-      # Public DNS points git.agrshv.dev at home-server.netbird.cloud, which
+      # Public DNS points git.agrshv.dev at magpie.netbird.cloud, which
       # only NetBird's resolver can answer, so upstream lookups end empty.
       # Forgejo Actions job containers resolve through blocky
       # (./forgejo-runner.nix) and need the forge for actions/checkout. Same

@@ -3,12 +3,12 @@
 NixOS and home-manager configuration for my machines, in one flake on
 `nixos-26.05`.
 
-| Host          | What it is                                                                                     |
-| ------------- | ---------------------------------------------------------------------------------------------- |
-| `work-laptop` | Zenbook laptop: niri + noctalia desktop, home-manager for the user, work modules               |
-| `home-server` | AMD box at home: Immich, Jellyfin and the *arr stack, Forgejo, Paperless, Vaultwarden and more behind nginx, limited to Kazakhstan and the LAN/VPN |
-| `drake`       | Oracle Cloud Ampere VM (aarch64): Stalwart mail, ntfy, NetBird exit node                     |
-| `installer`   | Thin bootstrap ISO; it carries no config (see [INSTALL.md](INSTALL.md))                        |
+| Host        | What it is                                                                                     |
+| ----------- | ---------------------------------------------------------------------------------------------- |
+| `swift`     | Zenbook laptop: niri + noctalia desktop, home-manager for the user, work modules               |
+| `magpie`    | AMD box at home: Immich, Jellyfin and the *arr stack, Forgejo, Paperless, Vaultwarden and more behind nginx, limited to Kazakhstan and the LAN/VPN |
+| `drake`     | Oracle Cloud Ampere VM (aarch64): Stalwart mail, ntfy, NetBird exit node                       |
+| `installer` | Thin bootstrap ISO; it carries no config (see [INSTALL.md](INSTALL.md))                        |
 
 ## Layout
 
@@ -31,7 +31,7 @@ each host's `facter.json` rather than a generated `hardware-configuration.nix`.
 
 ```sh
 nh os switch                          # rebuild and switch this machine
-nix run .#deploy -- .#home-server     # deploy a server (or .#drake, or . for both)
+nix run .#deploy -- .#magpie     # deploy a server (or .#drake, or . for both)
 nix fmt                               # format and lint everything
 nix flake check --no-build            # evaluate every host, as CI does
 ```
@@ -43,7 +43,7 @@ after activation. Installing a new machine is covered in
 
 CI (`.forgejo/workflows/check.yml`, on the home Forgejo's runner) runs
 `nix fmt -- --ci`, evaluates every host and builds the x86_64 ones on each
-push; home-server serves the results as a binary cache (harmonia, at
+push; magpie serves the results as a binary cache (harmonia, at
 cache.agrshv.dev over NetBird) that the laptop substitutes from. A weekly workflow
 opens a PR that updates `flake.lock`. The repo lives at git.agrshv.dev;
 github.com/agrshv/flake is a read-only push mirror.
