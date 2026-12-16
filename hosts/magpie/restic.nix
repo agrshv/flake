@@ -87,6 +87,9 @@ in
       # Secrets / identity that can't be regenerated
       "/var/lib/authelia-main" # storage-encryption-key, jwt/session secrets, OIDC key, users.yml
       "/var/lib/bulwark" # admin config + password hash from the setup wizard
+      # Tailnet node identity: a restore rejoins as the same node and address
+      # (../common/tailnet.nix) without a new key from drake.
+      "/var/lib/tailscale"
       # Runner state; its uuid is in ./forgejo-runner.nix and its token in sops.
       "/var/lib/private/forgejo-runner"
       # The MikroTik's nightly exports, its SSH key and pinned host key

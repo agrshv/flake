@@ -844,7 +844,7 @@ in
         # No quiet retry outside the sandbox when a command fails in it.
         allowUnsandboxedCommands = false;
         # Run outside the sandbox. The sandbox reaches no private network
-        # (NetBird, the work VPN, the Talos clusters on 10.48.x), plain SSH,
+        # (the tailnet, the work VPN, the Talos clusters on 10.48.x), plain SSH,
         # or sudo, and these tools need one of them. They're the ones the
         # ask/deny rules above already police.
         excludedCommands =

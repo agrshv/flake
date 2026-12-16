@@ -3,6 +3,9 @@
   pkgs,
   ...
 }:
+let
+  tailnet = import ./tailnet.nix;
+in
 {
   # security.lockKernelModules = true;
 
@@ -52,9 +55,34 @@
   # copies (restic) are still good, not on the day a file is needed.
   services.btrfs.autoScrub.enable = true;
 
-  services.netbird = {
+  # The tailnet, coordinated by Headscale on drake (../drake/headscale.nix,
+  # flake#85). Joining is a one-off per host, with a key from drake
+  # (`sudo headscale preauthkeys create …`, tagged for the servers):
+  #   sudo tailscale up --login-server https://hs.agrshv.dev --auth-key <key>
+  # The node identity then lives in /var/lib/tailscale (restic on the
+  # servers), so a rebuild or reboot rejoins without a key. Per-host flags
+  # (routes, exit node, DNS) are in each host's extraSetFlags.
+  #
+  # In its default netfilter mode tailscaled accepts everything that arrives
+  # on tailscale0 ahead of the NixOS firewall; what a peer may reach is the
+  # Headscale policy, enforced by every node. The tailscale0 port lists in the
+  # host configs are a record of what each service expects, and a backstop.
+  services.tailscale = {
     enable = true;
+    # udp/41641, for direct peer-to-peer connections (OCI's security list
+    # opens it on drake too). Without it peers fall back to the DERP relays.
+    openFirewall = true;
+    # No logs to Tailscale's log.tailscale.com: nothing here is theirs.
+    disableUpstreamLogging = true;
   };
+
+  # Peer names without MagicDNS: the servers don't take the tailnet's DNS
+  # (--accept-dns=false, so they never depend on blocky), and nginx/tinyproxy
+  # resolve their upstreams before the tailnet is up. Same names MagicDNS
+  # gives the clients.
+  networking.hosts = lib.mapAttrs' (
+    name: ip: lib.nameValuePair ip [ "${name}.${tailnet.baseDomain}" ]
+  ) tailnet.hosts;
 
   # System-wide rather than home-manager, so the servers (no home-manager) get
   # the same config as the laptop. Mainly for sessions that outlive an SSH

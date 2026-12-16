@@ -76,7 +76,7 @@
         "nkl-sofka.cachix.org-1:hLg9frFNJynrxe7SSBb/p6pbawlpZmG10bw+wLsTufw="
         "cache.agrshv.dev-2:7yh2f8z6Y6hxRM7oYjY69cyJ1mO8X8vT8vIvjzQOR3Q="
       ];
-      # cache.agrshv.dev resolves to a NetBird address. With NetBird down the
+      # cache.agrshv.dev resolves to a tailnet address. With the tailnet down the
       # connect would hang for curl's default (minutes) before nix gives up
       # on that cache; fail fast and build or use the other caches instead.
       connect-timeout = 5;
@@ -91,7 +91,7 @@
   # system packages. The login shell stays bash.
   programs.fish.enable = true;
 
-  # Per-link split DNS. Without it netbird falls back to rewriting
+  # Per-link split DNS. Without it a VPN client falls back to rewriting
   # /etc/resolv.conf and forwards everything to the nameservers it saw at
   # startup, so a VPN connected afterwards (FRHC) never gets its DNS used.
   # NetworkManager picks resolved up automatically.

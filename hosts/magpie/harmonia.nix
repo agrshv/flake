@@ -37,8 +37,8 @@
     };
   };
 
-  # LAN and NetBird only (internalHosts in ./nginx.nix). *.agrshv.dev resolves
-  # to this host's NetBird address, so it works wherever NetBird is up.
+  # LAN and tailnet only (internalHosts in ./nginx.nix). *.agrshv.dev resolves
+  # to this host's tailnet address, so it works wherever tailscale is up.
   services.nginx.virtualHosts."cache.agrshv.dev" = {
     forceSSL = true;
     useACMEHost = "agrshv.dev";

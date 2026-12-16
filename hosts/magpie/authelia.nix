@@ -227,7 +227,7 @@ in
           # `auth:api`), and the nginx-injected REMOTE_USER only logs in the web
           # routes, so the bypass opens nothing without a token. For scripts
           # (statement imports) and Waterfly III, which can't do the 2FA
-          # redirect. Still LAN/NetBird only: the name isn't in public DNS.
+          # redirect. Still LAN/tailnet only: the name isn't in public DNS.
           {
             domain = "money.agrshv.dev";
             resources = [ "^/api/" ];

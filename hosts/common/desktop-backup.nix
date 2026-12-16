@@ -72,11 +72,11 @@ in
 
       # Only this backup alerts: a laptop has plenty of units that fail
       # harmlessly (offline at boot, devices unplugged), unlike the servers.
-      # Pushed to drake's Alertmanager over NetBird (no token: NetBird's
-      # policies admit the laptop as an admin), like every other alert.
+      # Pushed to drake's Alertmanager over the tailnet (no token: the
+      # Headscale policy admits swift to the servers), like every other alert.
       ntfyAlerts = {
         allServices = false; # only this backup, see restic-backups-<host> below
-        alertmanagerUrl = "http://drake.netbird.cloud:9093";
+        alertmanagerUrl = "http://drake.ts.agrshv.dev:9093";
       };
 
       systemd.services.restic-home-snapshot = {

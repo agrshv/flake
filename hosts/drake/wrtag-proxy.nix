@@ -1,6 +1,7 @@
 { pkgs, ... }:
 let
   port = 8888;
+  tailnet = import ../common/tailnet.nix;
 
   # Matched (as extended regexes) against the host of each request. wrtag on
   # magpie needs MusicBrainz, the Cover Art Archive plus the archive.org
@@ -15,7 +16,7 @@ let
 in
 {
   # Outbound HTTPS proxy for wrtag on magpie (see ../magpie/wrtag.nix).
-  # A NetBird network route through drake wasn't enough: MusicBrainz resets
+  # A network route through drake wasn't enough: MusicBrainz resets
   # about a third of the TLS handshakes forwarded from magpie (the reset
   # comes from 142.132.241.153 itself, right after the ClientHello), while
   # connections drake opens itself always succeed. With the proxy, drake opens
@@ -25,11 +26,11 @@ in
     enable = true;
     settings = {
       Port = port;
-      # Every address, not the NetBird one: that only exists once NetBird is
+      # Every address, not the tailnet one: that only exists once tailscale is
       # up, so binding to it would race the boot. The firewall opens the port
-      # on wt0 only, and Allow limits it to NetBird peers.
+      # on tailscale0 only, and Allow limits it to tailnet peers.
       Listen = null;
-      Allow = "100.78.0.0/16";
+      Allow = tailnet.prefix;
       ConnectPort = 443;
       Filter = allowedDomains;
       FilterType = "ere";
@@ -39,5 +40,5 @@ in
     };
   };
 
-  networking.firewall.interfaces.wt0.allowedTCPPorts = [ port ];
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ port ];
 }

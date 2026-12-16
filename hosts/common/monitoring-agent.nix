@@ -27,10 +27,10 @@ in
 {
   # Everything a host needs to be watched by the stack on drake
   # (../drake/monitoring.nix): metrics are scraped from node_exporter over
-  # NetBird, logs are pushed with systemd-journal-upload.
+  # the tailnet, logs are pushed with systemd-journal-upload.
   options.monitoring.victoriaLogsUrl = lib.mkOption {
     type = lib.types.str;
-    default = "http://drake.netbird.cloud:9428";
+    default = "http://drake.ts.agrshv.dev:9428";
     description = "VictoriaLogs base URL that this host's journal is uploaded to.";
   };
 
@@ -43,8 +43,8 @@ in
         enabledCollectors = [ "systemd" ];
         extraFlags = [ "--collector.textfile.directory=${textfileDir}" ];
       };
-      # Only the overlay: drake scrapes over NetBird, nothing else needs it.
-      networking.firewall.interfaces.wt0.allowedTCPPorts = [ 9100 ];
+      # Only the tailnet: drake scrapes over it, nothing else needs it.
+      networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 9100 ];
 
       systemd.tmpfiles.rules = [ "d ${textfileDir} 0755 root root -" ];
 

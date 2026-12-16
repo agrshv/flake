@@ -200,6 +200,11 @@ in
 
   networking.firewall.allowedUDPPorts = [ stunPort ];
 
+  # drake's own tailscale client logs in here too: over loopback, through the
+  # same nginx and certificate, instead of hairpinning out to its public
+  # address through OCI's gateway.
+  networking.hosts."127.0.0.1" = [ serverName ];
+
   security.acme.certs.${serverName}.reloadServices = [ "nginx.service" ];
 
   services.nginx.virtualHosts.${serverName} = {
