@@ -19,6 +19,7 @@
     ./restic.nix
     ./jobscout.nix
     ./wrtag-proxy.nix
+    ./headscale.nix
     inputs.jobscout.nixosModules.default
   ];
 
