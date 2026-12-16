@@ -26,7 +26,7 @@ let
   #   swift                     -> servers          all         admin
   #   servers                  <-> servers          all         monitoring, logs, wrtag proxy, forward-auth
   #   clients                   -> magpie           53          blocky
-  #   shiba                     -> servers          tcp/443     web services
+  #   starling                  -> servers          tcp/443     web services
   #                                                 tcp/2443    ntfy (own TLS listener on drake)
   #   clients, magpie           -> internet         all         drake as exit node (opt-in per device)
   #   clients, magpie           -> routed networks  all         drake's subnet routes (tailnet.nix)
@@ -34,7 +34,7 @@ let
   # The iPad is only a client: DNS, the exit node, the routed networks.
   clients = [
     "swift"
-    "shiba"
+    "starling"
     "ipad"
   ];
   viaDrake = clients ++ [ "magpie" ];
@@ -77,7 +77,7 @@ let
         ];
       }
       {
-        src = [ "shiba" ];
+        src = [ "starling" ];
         dst = [ "tag:server" ];
         ip = [
           "tcp:443"

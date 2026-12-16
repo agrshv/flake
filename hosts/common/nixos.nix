@@ -59,9 +59,14 @@ in
   # flake#85). Joining is a one-off per host, with a key from drake
   # (`sudo headscale preauthkeys create …`, tagged for the servers):
   #   sudo tailscale up --login-server https://hs.agrshv.dev --auth-key <key>
+  #   sudo systemctl restart tailscaled-set
+  # The second line matters: `up` resets every flag it isn't given to the
+  # default, undoing the host's extraSetFlags (routes, exit node, DNS) that
+  # tailscaled-set applied at boot — on drake that put the box on blocky for
+  # DNS and dropped its routes. Re-running the set unit restores them.
   # The node identity then lives in /var/lib/tailscale (restic on the
-  # servers), so a rebuild or reboot rejoins without a key. Per-host flags
-  # (routes, exit node, DNS) are in each host's extraSetFlags.
+  # servers), so a rebuild or reboot rejoins without a key, and
+  # tailscaled-set reapplies the flags on every start.
   #
   # In its default netfilter mode tailscaled accepts everything that arrives
   # on tailscale0 ahead of the NixOS firewall; what a peer may reach is the

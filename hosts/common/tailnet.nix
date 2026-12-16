@@ -22,7 +22,7 @@
     drake = "100.64.0.1"; # tag:server, tag:exit
     magpie = "100.64.0.2"; # tag:server
     swift = "100.64.0.3"; # user agrshv
-    shiba = "100.64.0.4"; # user agrshv, Android phone
+    starling = "100.64.0.4"; # user agrshv, Android phone
     ipad = "100.64.0.5"; # user valera
   };
 
