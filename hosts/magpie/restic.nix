@@ -180,4 +180,16 @@ in
       RandomizedDelaySec = "15min";
     };
   };
+
+  # Idle CPU and I/O priority (mq-deadline on magpie's SSD honours I/O
+  # classes). A run with no matching parent snapshot (a new path or host name)
+  # re-reads all ~115 GiB for 1.5 hours, and at normal priority that starved
+  # Postgres: row-lock waits ran past the clients' timeouts, and radarr,
+  # sonarr and Forgejo logged cancelled statements all through it
+  # (2026-12-03/05/06/12/16).
+  systemd.services.restic-backups-magpie.serviceConfig = {
+    Nice = 19;
+    CPUSchedulingPolicy = "idle";
+    IOSchedulingClass = "idle";
+  };
 }
