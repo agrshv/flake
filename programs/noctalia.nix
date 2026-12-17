@@ -426,6 +426,9 @@ in
         # Every screenshot (Super+Shift+S, screenshot-region) opens noctalia's
         # annotation editor first; Done then copies and saves as usual.
         screenshot.annotate = true;
+        # Alt+Tab (programs/niri.nix) cycles most-recently-used windows,
+        # rather than walking them in workspace order.
+        window_switcher.mru = true;
       };
       theme = {
         # Light by day, dark by night: `auto` follows sunrise/sunset for
