@@ -89,6 +89,13 @@ in
     ];
   };
 
+  # SSH only over the tailnet: deploys reach drake by its MagicDNS name, and
+  # the OCI security list has no tcp/22 either (agrshv/infra oci/network.tf,
+  # which also documents the break-glass). The serial console is the last
+  # resort (INSTALL.md).
+  services.openssh.openFirewall = false;
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
+
   time.timeZone = "UTC";
 
   # Login/sudo password hash, shared with magpie (secrets/users.yaml, see
