@@ -2,11 +2,124 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }:
 let
   grafanaDir = config.services.grafana.dataDir;
   tailnet = import ../common/tailnet.nix;
+
+  # Black-box probes: everything else here is measured from inside the
+  # hosts, so nothing noticed a vhost answering 502, Authelia breaking, or
+  # Stalwart's own certificate (it runs its ACME outside security.acme)
+  # running out. blackbox_exporter asks over the network instead.
+  #
+  # Every nginx vhost on both servers, over the tailnet: drake doesn't take
+  # MagicDNS, so each vhost gets its own module that connects to the host's
+  # tailnet name with that vhost as Host and SNI. Redirects aren't followed
+  # (they point at names drake can't resolve) and count as up: a gated vhost
+  # answers 302 to Authelia, so for those the probe covers nginx, the
+  # certificate and Authelia, not the app behind them. The apex returns 444
+  # on purpose and isn't a ".agrshv.dev" name, so it's left out.
+  probeVhosts =
+    host: nixos:
+    map
+      (vhost: {
+        name = vhost;
+        inherit host;
+        module = "vhost_${vhost}";
+        target = "https://${host}.${tailnet.baseDomain}/";
+      })
+      (lib.filter (lib.hasSuffix ".agrshv.dev") (lib.attrNames nixos.config.services.nginx.virtualHosts));
+  probes =
+    probeVhosts "magpie" inputs.self.nixosConfigurations.magpie
+    ++ probeVhosts "drake" { inherit config; }
+    # drake's public endpoints by their public names (drake reaches its own
+    # public address).
+    ++ map (p: p // { host = "drake"; }) [
+      {
+        name = "ntfy.agrshv.dev";
+        module = "https";
+        target = "https://ntfy.agrshv.dev:2443/v1/health";
+      }
+      {
+        name = "mail.agrshv.dev:443";
+        module = "https";
+        target = "https://mail.agrshv.dev/";
+      }
+      {
+        name = "mail.agrshv.dev:25";
+        module = "smtp_starttls";
+        target = "mail.agrshv.dev:25";
+      }
+      {
+        name = "mail.agrshv.dev:465";
+        module = "tls";
+        target = "mail.agrshv.dev:465";
+      }
+      {
+        name = "mail.agrshv.dev:993";
+        module = "tls";
+        target = "mail.agrshv.dev:993";
+      }
+    ];
+
+  httpProbe = extra: {
+    prober = "http";
+    timeout = "10s";
+    http = {
+      preferred_ip_protocol = "ip4";
+      fail_if_not_ssl = true;
+      follow_redirects = false;
+      valid_status_codes = [
+        200
+        301
+        302
+        303
+        307
+        308
+      ];
+    }
+    // extra;
+  };
+  blackboxConfig = {
+    modules = {
+      https = httpProbe { };
+      tls = {
+        prober = "tcp";
+        timeout = "10s";
+        tcp = {
+          preferred_ip_protocol = "ip4";
+          tls = true;
+        };
+      };
+      smtp_starttls = {
+        prober = "tcp";
+        timeout = "10s";
+        tcp = {
+          preferred_ip_protocol = "ip4";
+          query_response = [
+            { expect = "^220 "; }
+            { send = "EHLO drake.agrshv.dev\r"; }
+            { expect = "^250[ -]STARTTLS"; }
+            { send = "STARTTLS\r"; }
+            { expect = "^220"; }
+            { starttls = true; }
+            { send = "QUIT\r"; }
+          ];
+        };
+      };
+    }
+    // lib.listToAttrs (
+      map (
+        p:
+        lib.nameValuePair p.module (httpProbe {
+          headers.Host = p.name;
+          tls_config.server_name = p.name;
+        })
+      ) (lib.filter (p: lib.hasPrefix "vhost_" p.module) probes)
+    );
+  };
 
   magpieJobs = [
     {
@@ -39,6 +152,11 @@ let
     {
       name = "headscale";
       port = 9095;
+    }
+    # The exporter's own metrics; the probes are the `probe` job below.
+    {
+      name = "blackbox";
+      port = 9115;
     }
   ];
 
@@ -128,8 +246,49 @@ in
             labels.host = "drake";
           }
         ];
-      }) drakeJobs;
+      }) drakeJobs
+      # Black-box probes (top of this file), every 2 minutes: often enough,
+      # and Stalwart doesn't see an SMTP session every 30 seconds.
+      ++ [
+        {
+          job_name = "probe";
+          scrape_interval = "2m";
+          metrics_path = "/probe";
+          static_configs = map (p: {
+            targets = [ p.target ];
+            labels = {
+              inherit (p) host module;
+              probe = p.name;
+            };
+          }) probes;
+          relabel_configs = [
+            {
+              source_labels = [ "__address__" ];
+              target_label = "__param_target";
+            }
+            {
+              source_labels = [ "module" ];
+              target_label = "__param_module";
+            }
+            {
+              source_labels = [ "probe" ];
+              target_label = "instance";
+            }
+            {
+              target_label = "__address__";
+              replacement = "127.0.0.1:9115";
+            }
+          ];
+        }
+      ];
     };
+  };
+
+  services.prometheus.exporters.blackbox = {
+    enable = true;
+    listenAddress = "127.0.0.1";
+    port = 9115;
+    configFile = (pkgs.formats.yaml { }).generate "blackbox.yml" blackboxConfig;
   };
 
   services.victorialogs = {
@@ -191,6 +350,20 @@ in
                   "drake"
                 ];
             annotations.summary = "No successful restic backup {{ $labels.backup }} recorded for 30 hours";
+          }
+          {
+            # Two failed scrapes in a row (2-minute interval).
+            alert = "ProbeFailed";
+            expr = "probe_success == 0";
+            for = "5m";
+            annotations.summary = "{{ $labels.probe }} on {{ $labels.host }} fails its {{ $labels.module }} probe from drake";
+          }
+          {
+            # The certificate actually served, so it also covers Stalwart's,
+            # which CertExpiringSoon (security.acme only) can't see.
+            alert = "ProbeCertExpiringSoon";
+            expr = "probe_ssl_earliest_cert_expiry - time() < 14 * 86400";
+            annotations.summary = "{{ $labels.probe }} on {{ $labels.host }} serves a certificate that expires in {{ $value | humanizeDuration }}";
           }
           {
             # The monthly btrfs scrub (../common/nixos.nix) only logs what it
@@ -286,6 +459,14 @@ in
           }
         ];
       };
+      # A host that's down fails every probe against it: say so once.
+      inhibit_rules = [
+        {
+          source_matchers = [ ''alertname="HostDown"'' ];
+          target_matchers = [ ''alertname="ProbeFailed"'' ];
+          equal = [ "host" ];
+        }
+      ];
       receivers =
         let
           ntfy = sendResolved: {

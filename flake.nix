@@ -213,6 +213,7 @@
             inputs.sops-nix.nixosModules.sops
             revision
             (facter host)
+            ./hosts/common/server-sudo.nix
             ./hosts/${host}
           ];
         };
@@ -263,14 +264,15 @@
 
       # `nix run .#deploy -- .#magpie` (or `.#drake`, or `.` for both).
       # Logs in as me.user, builds on the target itself (drake is aarch64, and
-      # magpie builds its own closures), and asks once for the sudo
-      # password (Bitwarden: "home-server sudo" / "drake sudo"). Activation
-      # rolls back on its own unless deploy-rs can still reach the box
-      # afterwards, so a firewall or tailnet mistake can't lock it out.
+      # magpie builds its own closures), and sudo-s without a password
+      # (hosts/common/server-sudo.nix). A server that doesn't have that yet (a
+      # fresh install) needs `--interactive-sudo true` once; the password is in
+      # Bitwarden ("home-server sudo" / "drake sudo"). Activation rolls back on
+      # its own unless deploy-rs can still reach the box afterwards, so a
+      # firewall or tailnet mistake can't lock it out.
       deploy = {
         sshUser = me.user;
         user = "root";
-        interactiveSudo = true;
         remoteBuild = true;
         nodes = {
           magpie = mkNode "magpie" "magpie.agrshv.dev";
