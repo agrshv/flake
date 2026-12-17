@@ -148,9 +148,9 @@ from Bitwarden.
 
 Ports are gated twice: the NixOS firewall *and* the OCI subnet's security
 list. Opening one without the other is the usual reason something is
-unreachable. drake currently uses 22 (temporary, see flake#85),
-25/443/465/993 (stalwart), 2443 (ntfy), udp/3478 (headscale's STUN) and
-udp/41641 (tailscale). 4190 (ManageSieve) is tailnet-only.
+unreachable. drake opens 25/443/465/993 (stalwart), 2443 (ntfy),
+udp/3478 (headscale's STUN) and udp/41641 (tailscale) publicly; SSH (22)
+and 4190 (ManageSieve) are tailnet-only.
 
 Alerts: any unit can page you by adding
 `onFailure = [ "ntfy-alert@<unit>.service" ];` (`ntfy-ok@` for successes) —
@@ -159,14 +159,14 @@ https://ntfy.agrshv.dev:2443. Subscribe in the ntfy app with the `agrshv`
 login ("drake ntfy" in Bitwarden); the server is `deny-all`, so an
 unauthenticated client sees nothing.
 
-Backups go to the same B2 bucket as magpie under a `/drake` prefix,
-sharing its repo password. The module installs a wrapper that already carries
+Backups go to the same B2 bucket as magpie under a `/drake` prefix, with
+their own key and repo password. The module installs a wrapper that carries
 the repository, password and S3 credentials — use it rather than plain
 `restic` (passing `-r` on top of it errors out):
 
 ```sh
 sudo restic-drake snapshots
-sudo restic-drake restore latest --target /restore --include /var/lib/stalwart
+sudo restic-drake restore latest --target /restore --include /var/lib/stalwart-v1
 ```
 
 ## First boot
@@ -188,7 +188,7 @@ mkdir -p ~/.config/sops/age
 (umask 077; cat > ~/.config/sops/age/keys.txt)   # paste, then Ctrl-D
 
 # 3. The flake checkout `nh` expects
-git clone git@github.com:agrshv/flake.git ~/Documents/flake
+git clone ssh://forgejo@git.agrshv.dev/agrshv/flake.git ~/Documents/flake
 nh os switch                                 # applies sops secrets now that the key exists
 
 # 4. TPM2 + PIN unlock as an extra LUKS slot, after Secure Boot is enabled with

@@ -4,7 +4,7 @@
   # a runaway loop can't drain the account.
   sops.secrets."jobscout/env" = { };
 
-  # The scout itself lives in github.com/agrshv/jobscout (moved 2026-11-03);
+  # The scout itself lives in git.agrshv.dev/agrshv/jobscout (moved 2026-11-03);
   # this file keeps what depends on drake. It scores through OpenRouter
   # (Gemini 3.7 Flash on Vertex) since 2026-11-04, so ollama is off here: the
   # local qwen3:4b ranked his applications worse than chance.
