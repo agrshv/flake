@@ -83,6 +83,8 @@ in
       "/var/lib/private/seerr" # settings.json: Jellyfin/Sonarr/Radarr connections
       "/var/lib/bazarr" # bazarr.db, provider credentials
       "/var/lib/qBittorrent" # torrent resume data
+      "/var/lib/slskd" # slskd's databases (transfers, searches, shares cache)
+      "/var/lib/albums-1001" # which daily albums were already fetched
 
       # Secrets / identity that can't be regenerated
       "/var/lib/authelia-main" # storage-encryption-key, jwt/session secrets, OIDC key, users.yml
@@ -120,6 +122,10 @@ in
       "/var/lib/private/prowlarr/Definitions" # re-fetched indexer definitions
       "/var/lib/private/seerr/logs"
       "/var/lib/bazarr/log"
+      # In-flight Soulseek transfers; finished albums move into the library.
+      "/var/lib/slskd/downloads"
+      "/var/lib/slskd/incomplete"
+      "/var/lib/slskd/logs"
       "/var/lib/vaultwarden/icon_cache"
       "/var/lib/firefly-iii/cache" # compiled config/routes, rebuilt by its setup unit
       "/var/lib/firefly-iii/storage/logs"
