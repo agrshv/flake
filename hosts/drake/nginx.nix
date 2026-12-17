@@ -49,7 +49,7 @@ in
       dnsProvider = "cloudflare";
       environmentFile = config.sops.secrets."acme/env".path;
       # lego finds the zone by walking up SOA records. A resolver with its own
-      # view of agrshv.dev (NetBird's zone did this) answers our names without
+      # view of agrshv.dev (Headscale's MagicDNS records, blocky) answers our names without
       # an SOA, so lego walks past agrshv.dev to "dev." and Cloudflare has no
       # such zone. Ask public DNS, whatever the host resolver is.
       dnsResolver = "1.1.1.1:53";

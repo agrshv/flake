@@ -1,7 +1,7 @@
 # flake
 
 NixOS and home-manager configuration for my machines, in one flake on
-`nixos-26.05`.
+`nixos-26.11`.
 
 | Host        | What it is                                                                                     |
 | ----------- | ---------------------------------------------------------------------------------------------- |
@@ -18,6 +18,8 @@ home.nix             home-manager entry point for the laptop user
 programs/            one home-manager module per program (nvim config under programs/nvim)
 hosts/common/        shared NixOS modules: base system, desktop, disko layout, ntfy alerts, me.nix
 hosts/<host>/        per-host config; one file per service, plus facter.json (hardware report)
+modules/             vendored NixOS modules not yet upstream (stalwart, flake#49)
+.forgejo/workflows/  CI: format, evaluate, build
 secrets/             sops-encrypted secrets, recipients in .sops.yaml
 treefmt.nix          formatters and linters behind `nix fmt`
 INSTALL.md           installing a host, first boot, deploys
@@ -44,9 +46,10 @@ after activation. Installing a new machine is covered in
 CI (`.forgejo/workflows/check.yml`, on the home Forgejo's runner) runs
 `nix fmt -- --ci`, evaluates every host and builds the x86_64 ones on each
 push; magpie serves the results as a binary cache (harmonia, at
-cache.agrshv.dev over the tailnet) that the laptop substitutes from. A weekly workflow
-opens a PR that updates `flake.lock`. The repo lives at git.agrshv.dev;
-github.com/agrshv/flake is a read-only push mirror.
+cache.agrshv.dev over the tailnet) that the laptop substitutes from. Renovate
+(`hosts/magpie/renovate.nix`) opens PRs that update `flake.lock`. The repo
+lives at git.agrshv.dev; github.com/agrshv/flake is a read-only push
+mirror.
 
 ## Reusing this
 
