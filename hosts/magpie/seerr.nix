@@ -30,6 +30,9 @@
       DB_SOCKET_PATH = "/run/postgresql";
       DB_USER = "seerr";
       DB_NAME = "seerr";
+      # Upstream defaults to debug: a "Download Sync" line or two every minute,
+      # ~170k journal lines a month shipped to VictoriaLogs for nothing.
+      LOG_LEVEL = "info";
     };
     serviceConfig.StateDirectory = lib.mkForce "seerr";
   };
