@@ -178,6 +178,28 @@ in
             annotations.summary = "Last successful restic backup {{ $labels.backup }} was {{ $value | humanizeDuration }} ago";
           }
           {
+            # BackupStale needs the metric to exist: a host whose backup has
+            # never succeeded (a reinstall, a broken first run) has none.
+            # absent_over_time keeps vmalert restarts and short scrape gaps
+            # from tripping it.
+            alert = "BackupNeverSucceeded";
+            expr =
+              lib.concatMapStringsSep " or "
+                (b: ''absent_over_time(restic_last_success_timestamp_seconds{backup="${b}"}[30h])'')
+                [
+                  "magpie"
+                  "drake"
+                ];
+            annotations.summary = "No successful restic backup {{ $labels.backup }} recorded for 30 hours";
+          }
+          {
+            # The monthly btrfs scrub (../common/nixos.nix) only logs what it
+            # finds; so does the kernel on a read that fails its checksum.
+            alert = "BtrfsDeviceErrors";
+            expr = "increase(node_btrfs_device_errors_total[1d]) > 0";
+            annotations.summary = "{{ $labels.device }} on {{ $labels.host }} logged {{ $value }} new btrfs {{ $labels.type }} errors: check the scrub log and SMART";
+          }
+          {
             # Hosts have HostDown; this covers the service exporters.
             alert = "TargetDown";
             expr = ''up{job!="node"} == 0'';
