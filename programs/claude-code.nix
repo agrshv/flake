@@ -645,6 +645,14 @@ in
       args = [ "stdio" ];
     };
 
+    # AWS's own remote server: current AWS docs, API references, regional
+    # availability and pricing pages, so EKS or Free-plan answers come from
+    # the source. No credentials; account data goes through the `aws` CLI.
+    mcpServers.aws-knowledge = {
+      type = "http";
+      url = "https://knowledge-mcp.global.api.aws";
+    };
+
     # Declaring `settings` turns ~/.claude/settings.json into a read-only
     # /nix/store symlink, so the CLI can no longer persist its own writes to it:
     # `/model`, `/theme` and the notification toggle still work, but only for
