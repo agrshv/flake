@@ -5,9 +5,10 @@
   sops.secrets."jobscout/env" = { };
 
   # The scout itself lives in git.agrshv.dev/agrshv/jobscout (moved 2026-11-03);
-  # this file keeps what depends on drake. It scores through OpenRouter
-  # (Gemini 3.7 Flash on Vertex) since 2026-11-04, so ollama is off here: the
-  # local qwen3:4b ranked his applications worse than chance.
+  # this file keeps what depends on drake. It scores through OpenRouter since
+  # 2026-11-04 (Gemini 3.7 Flash on Vertex; the module's default, DeepSeek V4.1
+  # Flash 1214 on any zero-retention provider, from jobscout#5), so ollama is
+  # off here: the local qwen3:4b ranked his applications worse than chance.
   services.jobscout = {
     enable = true;
     # Loopback, like the alert units: no dependency on the cert or firewall.
@@ -20,8 +21,10 @@
     # `ssh drake sudo jobscout-db list` without a password: Claude reads the
     # night's matches from here instead of him copying them out of ntfy.
     dbUsers = [ "agrshv" ];
-    # 05:00 UTC = 10:00 Almaty: yesterday's German ads, read over breakfast.
-    # Clear of postgresqlBackup (02:00) and restic (03:00).
-    onCalendar = "*-*-* 05:00:00";
+    # 21:00 UTC = 02:00 Almaty. Since jobscout searches 16 EU countries
+    # (about 10 min each, ~3 h; TimeoutStartSec 4 h), it starts early enough
+    # to finish before postgresqlBackup (02:00 UTC) and restic (03:00) and to
+    # be read over breakfast.
+    onCalendar = "*-*-* 21:00:00";
   };
 }
