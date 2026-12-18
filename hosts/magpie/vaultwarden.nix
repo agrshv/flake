@@ -10,7 +10,7 @@ _: {
   # to create or invite accounts (signups and invitations are off). To use it
   # once, temporarily put the Argon2 PHC string from
   #   nix shell nixpkgs#vaultwarden -c vaultwarden hash
-  # into secrets/home-server.yaml as `vaultwarden/env`
+  # into secrets/magpie.yaml as `vaultwarden/env`
   # (ADMIN_TOKEN='$argon2id$...'), wire it back up with
   #   sops.secrets."vaultwarden/env".restartUnits = [ "vaultwarden.service" ];
   #   services.vaultwarden.environmentFile = config.sops.secrets."vaultwarden/env".path;

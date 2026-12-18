@@ -359,7 +359,7 @@ in
     };
   };
 
-  # LAN/NetBird only: these are in internalHosts in ./nginx.nix.
+  # LAN/tailnet only: these are in internalHosts in ./nginx.nix.
   services.nginx.virtualHosts = {
     "sonarr.agrshv.dev" = vhost config.services.sonarr.settings.server.port;
     "radarr.agrshv.dev" = vhost config.services.radarr.settings.server.port;

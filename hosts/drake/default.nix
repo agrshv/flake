@@ -1,10 +1,14 @@
 {
   me,
   config,
+  lib,
   pkgs,
   inputs,
   ...
 }:
+let
+  tailnet = import ../common/tailnet.nix;
+in
 {
   imports = [
     ./disko.nix
@@ -19,10 +23,11 @@
     ./restic.nix
     ./jobscout.nix
     ./wrtag-proxy.nix
+    ./headscale.nix
     inputs.jobscout.nixosModules.default
   ];
 
-  # Same scheme as home-server: the host decrypts only with a post-quantum age
+  # Same scheme as magpie: the host decrypts only with a post-quantum age
   # key generated on the box (`age-keygen -pq`, see .sops.yaml). sops-nix fails
   # if keyFile is missing, so carry it across a reinstall (--extra-files,
   # INSTALL.md) or generate a new one and re-add its recipient.
@@ -57,24 +62,44 @@
 
   networking.hostName = "drake";
 
-  # drake is the NetBird routing peer / exit node, so it needs IP forwarding:
-  # "server" is what makes the module set net.ipv4.conf.all.forwarding and
-  # net.ipv6.conf.all.forwarding. Nothing else on the box turns forwarding on
-  # (the old AmneziaWG module's networking.nat used to, for v4 only), so this
-  # line is what keeps exit-node routing alive.
+  # drake is the tailnet's exit node and the subnet router for the networks
+  # the home ISP interferes with (../common/tailnet.nix), so it needs IP
+  # forwarding: "server" is what makes the module set
+  # net.ipv4.conf.all.forwarding and net.ipv6.conf.all.forwarding. Nothing
+  # else on the box turns forwarding on, so this line is what keeps routing
+  # alive.
   #
-  # Masquerading is deliberately not configured here: the NetBird client
-  # installs its own NAT rules for the routes it serves, toggled per-route in
-  # the dashboard, so there is no networking.nat on drake at all. NB: the peer
-  # port (udp/51820) is opened in the NixOS firewall by the
-  # module, but the OCI security list gates it a second time; without that
-  # peers never connect directly and every flow falls back to a TURN relay.
-  services.netbird.useRoutingFeatures = "server";
+  # Masquerading is deliberately not configured here: tailscaled SNATs what it
+  # forwards for the exit node and subnet routes itself, so there is no
+  # networking.nat on drake at all. Headscale's policy approves both
+  # advertisements on its own (autoApprovers, ./headscale.nix). NB: the peer
+  # port (udp/41641) is opened in the NixOS firewall by the module, but the
+  # OCI security list gates it a second time; without that peers never
+  # connect directly and every flow falls back to a DERP relay.
+  #
+  # --accept-dns=false: drake keeps its own resolver (mail needs DNS that
+  # doesn't depend on blocky at home) and knows the peers from /etc/hosts
+  # (../common/nixos.nix).
+  services.tailscale = {
+    useRoutingFeatures = "server";
+    extraSetFlags = [
+      "--advertise-exit-node"
+      "--advertise-routes=${lib.concatStringsSep "," (lib.attrValues tailnet.routes)}"
+      "--accept-dns=false"
+    ];
+  };
+
+  # SSH only over the tailnet: deploys reach drake by its MagicDNS name, and
+  # the OCI security list has no tcp/22 either (agrshv/infra oci/network.tf,
+  # which also documents the break-glass). The serial console is the last
+  # resort (INSTALL.md).
+  services.openssh.openFirewall = false;
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 22 ];
 
   time.timeZone = "UTC";
 
-  # Login/sudo password hash, shared with home-server (secrets/users.yaml, see
-  # ../home-server/default.nix). With mutableUsers it only applies at user
+  # Login/sudo password hash, shared with magpie (secrets/users.yaml, see
+  # ../magpie/default.nix). With mutableUsers it only applies at user
   # creation; the live box gets it via `passwd`. Plaintext: Bitwarden,
   # "agrshv login".
   sops.secrets."user/hashed-password" = {

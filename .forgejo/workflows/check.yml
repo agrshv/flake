@@ -1,12 +1,12 @@
 # Formatting and evaluation of every host, then a real build of the x86_64
-# ones, on pushes to master and on PRs. Runs on home-server's host runner
-# (`nix` label, hosts/home-server/forgejo-runner.nix), which shares the system
+# ones, on pushes to master and on PRs. Runs on magpie's host runner
+# (`nix` label, hosts/magpie/forgejo-runner.nix), which shares the system
 # store, so inputs, evaluations and builds are cached between runs, and the
 # built closures are served to the laptop by harmonia
-# (hosts/home-server/harmonia.nix, https://cache.agrshv.dev).
+# (hosts/magpie/harmonia.nix, https://cache.agrshv.dev).
 name: check
 # Email the person who triggered a failed run (the repo owner for scheduled
-# runs); see the mailer in hosts/home-server/forgejo.nix.
+# runs); see the mailer in hosts/magpie/forgejo.nix.
 enable-email-notifications: true
 
 on:
@@ -36,7 +36,7 @@ jobs:
     runs-on: nix
     strategy:
       matrix:
-        host: [work-laptop, home-server]
+        host: [swift, magpie]
     steps:
       - uses: https://code.forgejo.org/actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.forgejo/actions/private-inputs
@@ -44,7 +44,7 @@ jobs:
           ssh-key: ${{ secrets.INPUTS_SSH_KEY }}
       # On master the result is kept as a GC root in the runner's state
       # directory (one per host, replaced by the next master build), so the
-      # weekly nix.gc on home-server leaves the cached closure alone. PR builds
+      # weekly nix.gc on magpie leaves the cached closure alone. PR builds
       # get no root: their paths stay until the next GC, long enough for the
       # merge's master build to pick them up.
       - env:

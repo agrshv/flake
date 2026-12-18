@@ -128,7 +128,7 @@ in
     Hidden=true
   '';
 
-  networking.hostName = "work-laptop";
+  networking.hostName = "swift";
 
   # The claude.ai org pushes managed settings that point Claude Code's OTel
   # exporters at this host; managed env can't be overridden locally, so the
@@ -136,11 +136,18 @@ in
   networking.extraHosts = "127.0.0.1 metrics.dev.cloud.aviata.team";
 
   # This host *uses* an exit node (drake, see hosts/drake/default.nix) rather
-  # than being one. "client" relaxes networking.firewall.checkReversePath from
-  # strict to loose: with the default route pointed at wt0, replies come back
-  # over an interface the reverse-path lookup doesn't expect, and strict rpfilter
-  # drops them — the tunnel comes up and then no traffic flows.
-  services.netbird.useRoutingFeatures = "client";
+  # than being one: opt-in, `tailscale set --exit-node=drake` (and
+  # `--exit-node=` to stop). While it's on, DNS goes through drake rather than
+  # blocky. "client" relaxes networking.firewall.checkReversePath from strict
+  # to loose: with the default route pointed at tailscale0, replies come back
+  # over an interface the reverse-path lookup doesn't expect, and strict
+  # rpfilter drops them — the tunnel comes up and then no traffic flows.
+  # --accept-routes: drake's routes to MusicBrainz and the Internet Archive.
+  # DNS is the tailnet's (MagicDNS, then blocky), the default.
+  services.tailscale = {
+    useRoutingFeatures = "client";
+    extraSetFlags = [ "--accept-routes" ];
+  };
 
   users.users.${me.user}.extraGroups = [ "i2c" ];
 

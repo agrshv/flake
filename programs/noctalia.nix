@@ -139,7 +139,7 @@ in
       # - bitwarden (official): `/bw` searches the vault and copies fields
       #   through a `bw serve` it starts on 127.0.0.1 (any local process can
       #   read the vault while it is unlocked). Points at the Vaultwarden on
-      #   home-server; log in once from `/bw` with the API key.
+      #   magpie; log in once from `/bw` with the API key.
       # The battery charge limit needs no plugin: noctalia's own toggle sets
       # it through UPower, which restores it at boot.
       plugins.enabled = [
@@ -426,6 +426,9 @@ in
         # Every screenshot (Super+Shift+S, screenshot-region) opens noctalia's
         # annotation editor first; Done then copies and saves as usual.
         screenshot.annotate = true;
+        # Alt+Tab (programs/niri.nix) cycles most-recently-used windows,
+        # rather than walking them in workspace order.
+        window_switcher.mru = true;
       };
       theme = {
         # Light by day, dark by night: `auto` follows sunrise/sunset for
@@ -531,7 +534,7 @@ in
         battery.hide_when_full = true;
         bluetooth = {
           show_label = true;
-          # Bluetooth starts off (hosts/work-laptop), so keep the widget visible:
+          # Bluetooth starts off (hosts/swift), so keep the widget visible:
           # right-click toggles it.
           hide_when_adapter_off = false;
         };

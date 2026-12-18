@@ -68,8 +68,8 @@ in
       # this: MusicBrainz, the Cover Art Archive and its archive.org image
       # redirects, lrclib. Exits through tinyproxy on drake (see
       # ../drake/wrtag-proxy.nix), since MusicBrainz resets many of the
-      # handshakes it gets from here, even over a NetBird route via drake.
-      HTTPS_PROXY = "http://drake.netbird.cloud:8888";
+      # handshakes it gets from here, even over a route via drake.
+      HTTPS_PROXY = "http://drake.ts.agrshv.dev:8888";
     };
 
     path = [ pkgs.rsgain ]; # wrtag's replaygain addon shells out to it

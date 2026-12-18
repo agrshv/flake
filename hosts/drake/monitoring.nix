@@ -2,12 +2,126 @@
   config,
   lib,
   pkgs,
+  inputs,
   ...
 }:
 let
   grafanaDir = config.services.grafana.dataDir;
+  tailnet = import ../common/tailnet.nix;
 
-  homeServerJobs = [
+  # Black-box probes: everything else here is measured from inside the
+  # hosts, so nothing noticed a vhost answering 502, Authelia breaking, or
+  # Stalwart's own certificate (it runs its ACME outside security.acme)
+  # running out. blackbox_exporter asks over the network instead.
+  #
+  # Every nginx vhost on both servers, over the tailnet: drake doesn't take
+  # MagicDNS, so each vhost gets its own module that connects to the host's
+  # tailnet name with that vhost as Host and SNI. Redirects aren't followed
+  # (they point at names drake can't resolve) and count as up: a gated vhost
+  # answers 302 to Authelia, so for those the probe covers nginx, the
+  # certificate and Authelia, not the app behind them. The apex returns 444
+  # on purpose and isn't a ".agrshv.dev" name, so it's left out.
+  probeVhosts =
+    host: nixos:
+    map
+      (vhost: {
+        name = vhost;
+        inherit host;
+        module = "vhost_${vhost}";
+        target = "https://${host}.${tailnet.baseDomain}/";
+      })
+      (lib.filter (lib.hasSuffix ".agrshv.dev") (lib.attrNames nixos.config.services.nginx.virtualHosts));
+  probes =
+    probeVhosts "magpie" inputs.self.nixosConfigurations.magpie
+    ++ probeVhosts "drake" { inherit config; }
+    # drake's public endpoints by their public names (drake reaches its own
+    # public address).
+    ++ map (p: p // { host = "drake"; }) [
+      {
+        name = "ntfy.agrshv.dev";
+        module = "https";
+        target = "https://ntfy.agrshv.dev:2443/v1/health";
+      }
+      {
+        name = "mail.agrshv.dev:443";
+        module = "https";
+        target = "https://mail.agrshv.dev/";
+      }
+      {
+        name = "mail.agrshv.dev:25";
+        module = "smtp_starttls";
+        target = "mail.agrshv.dev:25";
+      }
+      {
+        name = "mail.agrshv.dev:465";
+        module = "tls";
+        target = "mail.agrshv.dev:465";
+      }
+      {
+        name = "mail.agrshv.dev:993";
+        module = "tls";
+        target = "mail.agrshv.dev:993";
+      }
+    ];
+
+  httpProbe = extra: {
+    prober = "http";
+    timeout = "10s";
+    http = {
+      preferred_ip_protocol = "ip4";
+      fail_if_not_ssl = true;
+      follow_redirects = false;
+      valid_status_codes = [
+        200
+        301
+        302
+        303
+        307
+        308
+      ];
+    }
+    // extra;
+  };
+  blackboxConfig = {
+    modules = {
+      https = httpProbe { };
+      tls = {
+        prober = "tcp";
+        timeout = "10s";
+        tcp = {
+          preferred_ip_protocol = "ip4";
+          tls = true;
+        };
+      };
+      smtp_starttls = {
+        prober = "tcp";
+        timeout = "10s";
+        tcp = {
+          preferred_ip_protocol = "ip4";
+          query_response = [
+            { expect = "^220 "; }
+            { send = "EHLO drake.agrshv.dev\r"; }
+            { expect = "^250[ -]STARTTLS"; }
+            { send = "STARTTLS\r"; }
+            { expect = "^220"; }
+            { starttls = true; }
+            { send = "QUIT\r"; }
+          ];
+        };
+      };
+    }
+    // lib.listToAttrs (
+      map (
+        p:
+        lib.nameValuePair p.module (httpProbe {
+          headers.Host = p.name;
+          tls_config.server_name = p.name;
+        })
+      ) (lib.filter (p: lib.hasPrefix "vhost_" p.module) probes)
+    );
+  };
+
+  magpieJobs = [
     {
       name = "smartctl";
       port = 9633;
@@ -34,6 +148,16 @@ let
       name = "grafana";
       port = 3000;
     }
+    # Not the alerting path, but drake-local all the same (./headscale.nix).
+    {
+      name = "headscale";
+      port = 9095;
+    }
+    # The exporter's own metrics; the probes are the `probe` job below.
+    {
+      name = "blackbox";
+      port = 9115;
+    }
   ];
 
   # Node Exporter Full (grafana.com/grafana/dashboards/1860). Its datasource is
@@ -49,8 +173,8 @@ let
   ];
 in
 {
-  # Monitoring for both hosts, kept off home-server so it still reports when
-  # home-server is the thing that's down.
+  # Monitoring for both hosts, kept off magpie so it still reports when
+  # magpie is the thing that's down.
   #
   #   node_exporter (both hosts) ──scrape──> VictoriaMetrics ──> vmalert ──> Alertmanager ──> ntfy
   #   laptop, infra CI ─────────────────push (/api/v2/alerts)──────────────────┘
@@ -58,9 +182,9 @@ in
   #   Grafana reads both.
   #
   # Grafana: https://grafana.agrshv.dev, through nginx (./nginx.nix) and
-  # Authelia on home-server, NetBird peers only. The name exists only in
-  # NetBird's agrshv.dev zone (CNAME to drake.netbird.cloud), not in public DNS.
-  # Break-glass when home-server (and so Authelia) is down:
+  # Authelia on magpie, tailnet peers only. The name exists only as a
+  # MagicDNS record (../drake/headscale.nix), not in public DNS.
+  # Break-glass when magpie (and so Authelia) is down:
   #   ssh -L 3000:127.0.0.1:3000 drake  → http://localhost:3000, user admin,
   #   password from `ssh drake sudo cat /var/lib/grafana/admin-password`.
   # Every alert goes through Alertmanager (grouping, silences, resolved
@@ -86,8 +210,8 @@ in
               labels.host = "drake";
             }
             {
-              targets = [ "home-server.netbird.cloud:9100" ];
-              labels.host = "home-server";
+              targets = [ "magpie.ts.agrshv.dev:9100" ];
+              labels.host = "magpie";
             }
           ];
         }
@@ -103,16 +227,16 @@ in
           ];
         }
       ]
-      # Service exporters on home-server (../home-server/metrics.nix).
+      # Service exporters on magpie (../magpie/metrics.nix).
       ++ map (job: {
         job_name = job.name;
         static_configs = [
           {
-            targets = [ "home-server.netbird.cloud:${toString job.port}" ];
-            labels.host = "home-server";
+            targets = [ "magpie.ts.agrshv.dev:${toString job.port}" ];
+            labels.host = "magpie";
           }
         ];
-      }) homeServerJobs
+      }) magpieJobs
       # The alerting path itself, so a broken link shows up as up == 0.
       ++ map (job: {
         job_name = job.name;
@@ -122,13 +246,54 @@ in
             labels.host = "drake";
           }
         ];
-      }) drakeJobs;
+      }) drakeJobs
+      # Black-box probes (top of this file), every 2 minutes: often enough,
+      # and Stalwart doesn't see an SMTP session every 30 seconds.
+      ++ [
+        {
+          job_name = "probe";
+          scrape_interval = "2m";
+          metrics_path = "/probe";
+          static_configs = map (p: {
+            targets = [ p.target ];
+            labels = {
+              inherit (p) host module;
+              probe = p.name;
+            };
+          }) probes;
+          relabel_configs = [
+            {
+              source_labels = [ "__address__" ];
+              target_label = "__param_target";
+            }
+            {
+              source_labels = [ "module" ];
+              target_label = "__param_module";
+            }
+            {
+              source_labels = [ "probe" ];
+              target_label = "instance";
+            }
+            {
+              target_label = "__address__";
+              replacement = "127.0.0.1:9115";
+            }
+          ];
+        }
+      ];
     };
+  };
+
+  services.prometheus.exporters.blackbox = {
+    enable = true;
+    listenAddress = "127.0.0.1";
+    port = 9115;
+    configFile = (pkgs.formats.yaml { }).generate "blackbox.yml" blackboxConfig;
   };
 
   services.victorialogs = {
     enable = true;
-    # home-server uploads its journal over NetBird; the firewall below keeps
+    # magpie uploads its journal over the tailnet; the firewall below keeps
     # this off the public interface.
     listenAddress = ":9428";
     extraOptions = [ "-retentionPeriod=30d" ];
@@ -172,6 +337,42 @@ in
             annotations.summary = "Last successful restic backup {{ $labels.backup }} was {{ $value | humanizeDuration }} ago";
           }
           {
+            # BackupStale needs the metric to exist: a host whose backup has
+            # never succeeded (a reinstall, a broken first run) has none.
+            # absent_over_time keeps vmalert restarts and short scrape gaps
+            # from tripping it.
+            alert = "BackupNeverSucceeded";
+            expr =
+              lib.concatMapStringsSep " or "
+                (b: ''absent_over_time(restic_last_success_timestamp_seconds{backup="${b}"}[30h])'')
+                [
+                  "magpie"
+                  "drake"
+                ];
+            annotations.summary = "No successful restic backup {{ $labels.backup }} recorded for 30 hours";
+          }
+          {
+            # Two failed scrapes in a row (2-minute interval).
+            alert = "ProbeFailed";
+            expr = "probe_success == 0";
+            for = "5m";
+            annotations.summary = "{{ $labels.probe }} on {{ $labels.host }} fails its {{ $labels.module }} probe from drake";
+          }
+          {
+            # The certificate actually served, so it also covers Stalwart's,
+            # which CertExpiringSoon (security.acme only) can't see.
+            alert = "ProbeCertExpiringSoon";
+            expr = "probe_ssl_earliest_cert_expiry - time() < 14 * 86400";
+            annotations.summary = "{{ $labels.probe }} on {{ $labels.host }} serves a certificate that expires in {{ $value | humanizeDuration }}";
+          }
+          {
+            # The monthly btrfs scrub (../common/nixos.nix) only logs what it
+            # finds; so does the kernel on a read that fails its checksum.
+            alert = "BtrfsDeviceErrors";
+            expr = "increase(node_btrfs_device_errors_total[1d]) > 0";
+            annotations.summary = "{{ $labels.device }} on {{ $labels.host }} logged {{ $value }} new btrfs {{ $labels.type }} errors: check the scrub log and SMART";
+          }
+          {
             # Hosts have HostDown; this covers the service exporters.
             alert = "TargetDown";
             expr = ''up{job!="node"} == 0'';
@@ -184,7 +385,7 @@ in
         name = "units";
         rules = [
           {
-            # Any failed systemd unit on home-server or drake. A oneshot stays
+            # Any failed systemd unit on magpie or drake. A oneshot stays
             # failed until its next successful run, a crash-looping service
             # until its start limit lets go: both resolve by themselves.
             alert = "UnitFailed";
@@ -228,10 +429,10 @@ in
   # readable message. Same topic and token as the unit-failure alerts.
   services.prometheus.alertmanager = {
     enable = true;
-    # Loopback for vmalert, plus the NetBird interface for pushed alerts (the
-    # laptop, infra CI); the firewall below opens it on wt0 only. No auth of
-    # its own: NetBird's policies (infra repo, netbird/access.tf) let only
-    # `admins` and `servers` reach drake on ports other than 443/2443.
+    # Loopback for vmalert, plus the tailnet for pushed alerts (the laptop,
+    # infra CI on magpie's runner); the firewall below opens it on tailscale0
+    # only. No auth of its own: the Headscale policy (./headscale.nix) lets
+    # only swift and the servers reach drake on ports other than 443/2443.
     listenAddress = "0.0.0.0";
     port = 9093;
     # Provides NTFY_TOKEN (the `drake` publisher, ./ntfy.nix), substituted
@@ -258,6 +459,14 @@ in
           }
         ];
       };
+      # A host that's down fails every probe against it: say so once.
+      inhibit_rules = [
+        {
+          source_matchers = [ ''alertname="HostDown"'' ];
+          target_matchers = [ ''alertname="ProbeFailed"'' ];
+          equal = [ "host" ];
+        }
+      ];
       receivers =
         let
           ntfy = sendResolved: {
@@ -369,7 +578,7 @@ in
         headers = "Groups:Remote-Groups";
       };
       # Authelia only lets group admins through (see its access_control on
-      # home-server), so everyone signed up this way is an admin.
+      # magpie), so everyone signed up this way is an admin.
       users.auto_assign_org_role = "Admin";
       analytics = {
         reporting_enabled = false;
@@ -413,8 +622,8 @@ in
     done
   '';
 
-  # VictoriaLogs ingest from home-server; Alertmanager for pushed alerts.
-  networking.firewall.interfaces.wt0.allowedTCPPorts = [
+  # VictoriaLogs ingest from magpie; Alertmanager for pushed alerts.
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [
     9428
     9093
   ];
@@ -426,16 +635,16 @@ in
     forceSSL = true;
     useACMEHost = "grafana.agrshv.dev";
     extraConfig = ''
-      # NetBird peers only (the address comes from the SNI router's PROXY header).
-      allow 100.78.0.0/16;
+      # Tailnet peers only (the address comes from the SNI router's PROXY header).
+      allow ${tailnet.prefix};
       deny all;
     '';
-    # Forward-auth against Authelia on home-server, over NetBird. By address,
-    # not name: nginx resolves proxy_pass hosts once at startup, and NetBird's
-    # resolver may not be up yet at boot. home-server's nginx admits the
-    # overlay range through its country gate.
+    # Forward-auth against Authelia on magpie, over the tailnet. By address,
+    # not name: nginx resolves proxy_pass hosts once at startup, and a name
+    # would pin whatever it resolved to then. magpie's nginx admits the
+    # tailnet through its country gate.
     locations."/internal/authelia/authz" = {
-      proxyPass = "https://100.78.44.236/api/authz/auth-request";
+      proxyPass = "https://${tailnet.hosts.magpie}/api/authz/auth-request";
       recommendedProxySettings = false;
       extraConfig = ''
         internal;

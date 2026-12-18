@@ -50,13 +50,13 @@ in
     alertmanagerUrl = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      example = "http://drake.netbird.cloud:9093";
+      example = "http://drake.ts.agrshv.dev:9093";
       description = ''
         Alertmanager to push failures to instead of ntfy (drake's, over
-        NetBird: ../drake/monitoring.nix). They arrive as events
+        the tailnet: ../drake/monitoring.nix). They arrive as events
         (source="push"): grouped and silenceable like every other alert, but
         without a "resolved" message. No token: Alertmanager listens on the
-        NetBird interface only, and NetBird's policies decide who reaches it.
+        tailnet interface only, and the Headscale policy decides who reaches it.
       '';
     };
     allServices = lib.mkOption {

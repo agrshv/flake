@@ -6,7 +6,7 @@ let
 in
 {
   # Service metrics for VictoriaMetrics on drake (../drake/monitoring.nix),
-  # which scrapes them over NetBird. node_exporter itself comes from
+  # which scrapes them over the tailnet. node_exporter itself comes from
   # ../common/monitoring-agent.nix.
 
   # SSD health. Everything lives on one SATA SSD, so wear and reallocated
@@ -32,7 +32,7 @@ in
     locations."/".return = "404";
   };
 
-  networking.firewall.interfaces.wt0.allowedTCPPorts = [
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [
     config.services.prometheus.exporters.smartctl.port
     config.services.prometheus.exporters.postgres.port
     blockyMetricsPort

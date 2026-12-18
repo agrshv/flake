@@ -48,10 +48,10 @@ in
       email = "acme@agrshv.dev";
       dnsProvider = "cloudflare";
       environmentFile = config.sops.secrets."acme/env".path;
-      # lego finds the zone by walking up SOA records. The host resolver is
-      # NetBird's, whose own agrshv.dev zone answers our names authoritatively
-      # (CNAMEs to *.netbird.cloud) but has no SOA, so lego walks past
-      # agrshv.dev to "dev." and Cloudflare has no such zone. Ask public DNS.
+      # lego finds the zone by walking up SOA records. A resolver with its own
+      # view of agrshv.dev (Headscale's MagicDNS records, blocky) answers our names without
+      # an SOA, so lego walks past agrshv.dev to "dev." and Cloudflare has no
+      # such zone. Ask public DNS, whatever the host resolver is.
       dnsResolver = "1.1.1.1:53";
     };
   };

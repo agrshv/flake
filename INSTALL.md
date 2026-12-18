@@ -40,13 +40,13 @@ cd ~/Documents/flake && git pull
 read -rs pw && printf '%s' "$pw" > /tmp/disk.key && unset pw
 
 nix run github:nix-community/nixos-anywhere -- \
-  --flake .#work-laptop \
-  --generate-hardware-config nixos-facter ./hosts/work-laptop/facter.json \
+  --flake .#swift \
+  --generate-hardware-config nixos-facter ./hosts/swift/facter.json \
   --disk-encryption-keys /tmp/disk.key /tmp/disk.key \
   --target-host nixos@<target-ip>
 
 shred -u /tmp/disk.key
-git commit -am "chore(work-laptop): regenerate facter report" && git push
+git commit -am "chore(swift): regenerate facter report" && git push
 ```
 
 `--generate-hardware-config` runs `nixos-facter` on the live target and writes
@@ -58,7 +58,7 @@ hardware changed since the report was last generated. Each host reads
 Target disk is `disko.devices.disk.main.device`. The shared default is
 `/dev/nvme0n1`; a host whose disk differs — or that gets installed next to a
 removable stick worth not formatting — pins its real `/dev/disk/by-id/…` in its
-own `default.nix`, as `work-laptop` does. Find the path on the live target with
+own `default.nix`, as `swift` does. Find the path on the live target with
 `ls -l /dev/disk/by-id/ | grep -v -e part -e wwn -e eui`.
 
 nixos-anywhere cannot install the machine it runs on, and its no-USB kexec mode
@@ -78,16 +78,16 @@ git clone https://github.com/agrshv/flake && cd flake
 nix flake lock --override-input work path:/run/media/nixos/<stick>/flake-work
 
 # refresh the hardware report from this machine
-sudo nix run --inputs-from . nixpkgs#nixos-facter -- -o hosts/work-laptop/facter.json
+sudo nix run --inputs-from . nixpkgs#nixos-facter -- -o hosts/swift/facter.json
 git add -A
 
 read -rs pw && printf '%s' "$pw" | sudo tee /tmp/disk.key >/dev/null && unset pw
 lsblk -d -o NAME,SIZE,MODEL,SERIAL
-sudo disko-install --flake .#work-laptop      # host pins its disk; no --disk needed
+sudo disko-install --flake .#swift      # host pins its disk; no --disk needed
 ```
 
 Alternative to the stick: `ssh -A nixos@<ip>` from a machine whose agent has
-the GitHub key, then `sudo -E disko-install --flake github:agrshv/flake#work-laptop`
+the GitHub key, then `sudo -E disko-install --flake github:agrshv/flake#swift`
 (`-E` keeps `SSH_AUTH_SOCK` for root). Commit the regenerated facter report
 from the installed system afterwards.
 
@@ -97,21 +97,26 @@ drake skips the shared layout: no LUKS (headless cloud box, no TPM) and its
 own `hosts/drake/disko.nix` targeting `/dev/sda`. No ISO either —
 nixos-anywhere kexecs the running OS into a RAM installer over SSH.
 
-Two things the netbird-only access path forces:
+Two things the tailnet-only access path forces:
 
-1. **Install over the public IP.** kexec kills netbird with the old OS, so the
-   OCI subnet's security list must allow TCP 22 from your current IP (and the
-   instance must have a public IP attached) for the duration of the install.
-2. **Carry the identity state across.** Two directories go into
-   `--extra-files`: `/var/lib/netbird` so the box rejoins the mesh at the same
-   100.78.x.x address on first boot (no setup key needed — but note the NixOS
-   module reads the legacy `config.json`, not the ≥0.75 profile files: if the
-   source layout is `default.json`, copy it to `config.json`), and on a
-   reinstall **`/var/lib/sops-nix`**, or the age key changes and no sops secret
-   decrypts — same failure mode as home-server, `secrets/drake.yaml` included
-   — plus **`/etc/ssh`**, so the host key that `known_hosts` pins stays. Stalwart's
-   `/var/lib/stalwart` must be restored the same way (or from a backup) before
-   the container first starts, or it initialises an empty mail store.
+1. **Install over the public IP.** kexec kills tailscale with the old OS, so the
+   OCI subnet's security list must allow TCP 22 (infra repo, `oci/network.tf`,
+   or a rule added in the console) and the instance must have a public IP
+   attached for the duration of the install.
+2. **Carry the state across.** These go into `--extra-files`:
+   - **`/var/lib/headscale`**: drake *is* the tailnet's control server. Without
+     its database and keys every device has to register again, with new
+     addresses (`hosts/common/tailnet.nix`).
+   - `/var/lib/tailscale`, so drake rejoins as the same node at 100.64.0.1
+     without a new key.
+   - On a reinstall, **`/var/lib/sops-nix`**, or the age key changes and no
+     sops secret decrypts — same failure mode as magpie, `secrets/drake.yaml`
+     included — plus **`/etc/ssh`**, so the host key that `known_hosts` pins
+     stays.
+
+   Stalwart's store must be restored the same way (or from a backup) before
+   it first starts, or it initialises an empty mail store. All of these are
+   in drake's restic backup (`hosts/drake/restic.nix`) if the old OS is gone.
 
 The box can't be built for from an x86 machine without emulation, so
 `--build-on-remote` builds the closure in the RAM installer on the target.
@@ -119,9 +124,11 @@ The box can't be built for from an x86 machine without emulation, so
 ```sh
 cd ~/Documents/flake && git pull
 
-# Preserve the netbird peer identity from the old OS (before kexec!)
-mkdir -p /tmp/drake-extra/var/lib/netbird
-scp 'root@drake:/var/lib/netbird/*.json' /tmp/drake-extra/var/lib/netbird/
+# Preserve the control server and the node identity from the old OS
+# (before kexec!), with headscale stopped so its sqlite is consistent.
+ssh drake sudo systemctl stop headscale
+mkdir -p /tmp/drake-extra/var/lib
+ssh drake sudo tar -C /var/lib -cf - headscale tailscale | tar -C /tmp/drake-extra/var/lib -xf -
 
 nix run github:nix-community/nixos-anywhere -- \
   --flake .#drake \
@@ -141,8 +148,9 @@ from Bitwarden.
 
 Ports are gated twice: the NixOS firewall *and* the OCI subnet's security
 list. Opening one without the other is the usual reason something is
-unreachable. drake currently uses 22, 25/443/465/993/4190 (stalwart), 2443
-(ntfy) and udp/51820 (netbird).
+unreachable. drake opens 25/443/465/993 (stalwart), 2443 (ntfy),
+udp/3478 (headscale's STUN) and udp/41641 (tailscale) publicly; SSH (22)
+and 4190 (ManageSieve) are tailnet-only.
 
 Alerts: any unit can page you by adding
 `onFailure = [ "ntfy-alert@<unit>.service" ];` (`ntfy-ok@` for successes) —
@@ -151,14 +159,14 @@ https://ntfy.agrshv.dev:2443. Subscribe in the ntfy app with the `agrshv`
 login ("drake ntfy" in Bitwarden); the server is `deny-all`, so an
 unauthenticated client sees nothing.
 
-Backups go to the same B2 bucket as home-server under a `/drake` prefix,
-sharing its repo password. The module installs a wrapper that already carries
+Backups go to the same B2 bucket as magpie under a `/drake` prefix, with
+their own key and repo password. The module installs a wrapper that carries
 the repository, password and S3 credentials — use it rather than plain
 `restic` (passing `-r` on top of it errors out):
 
 ```sh
 sudo restic-drake snapshots
-sudo restic-drake restore latest --target /restore --include /var/lib/stalwart
+sudo restic-drake restore latest --target /restore --include /var/lib/stalwart-v1
 ```
 
 ## First boot
@@ -180,7 +188,7 @@ mkdir -p ~/.config/sops/age
 (umask 077; cat > ~/.config/sops/age/keys.txt)   # paste, then Ctrl-D
 
 # 3. The flake checkout `nh` expects
-git clone git@github.com:agrshv/flake.git ~/Documents/flake
+git clone ssh://forgejo@git.agrshv.dev/agrshv/flake.git ~/Documents/flake
 nh os switch                                 # applies sops secrets now that the key exists
 
 # 4. TPM2 + PIN unlock as an extra LUKS slot, after Secure Boot is enabled with
@@ -221,7 +229,7 @@ loginctl terminate-user d3spair && pkill -u d3spair
 
 ```sh
 nh os switch                         # this machine
-nix run .#deploy -- .#home-server    # one server
+nix run .#deploy -- .#magpie    # one server
 nix run .#deploy -- .#drake
 nix run .#deploy -- .                # both servers
 ```
@@ -230,7 +238,7 @@ The servers go through deploy-rs (`deploy` in `flake.nix`). It evaluates
 locally, logs in as your user (root login is disabled), builds on the server
 itself, and asks once for its sudo password (Bitwarden: "home-server sudo" /
 "drake sudo"). After activation it has to reach the box again within 30s or the
-box rolls itself back to the previous generation, so a firewall, SSH or netbird
+box rolls itself back to the previous generation, so a firewall, SSH or tailnet
 mistake can't lock you out. The app passes `--skip-checks`: deploy-rs would
 otherwise run a plain `nix flake check` first, building every host locally.
 

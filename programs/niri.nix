@@ -122,7 +122,18 @@ let
         Mod+S { spawn "noctalia" "msg" "panel-toggle" "control-center"; }
         Mod+Comma { spawn "noctalia" "msg" "settings-toggle"; }
 
+        // Noctalia's window switcher (shell.window_switcher in
+        // programs/noctalia.nix); held while Alt is down. No Alt+Shift+Tab
+        // reverse bind: Alt+Shift is the xkb layout toggle.
+        Alt+Tab { spawn "noctalia" "msg" "window-switcher" "hold"; }
+        Mod+O repeat=false { toggle-overview; }
+        Mod+Shift+Slash { show-hotkey-overlay; }
+
         Mod+Shift+S { spawn "noctalia" "msg" "screenshot-region"; }
+        // Whole output / focused window, niri's own (no annotation step):
+        // copied and saved to its default ~/Pictures/Screenshots.
+        Print { screenshot-screen; }
+        Alt+Print { screenshot-window; }
         // Start/stop noctalia's screen_recorder plugin (programs/noctalia.nix).
         Mod+Shift+R { spawn "noctalia" "msg" "plugin" "noctalia/screen_recorder:service" "all" "toggle"; }
 
@@ -131,16 +142,34 @@ let
         XF86AudioMute allow-when-locked=true { spawn "noctalia" "msg" "volume-mute"; }
         XF86MonBrightnessUp allow-when-locked=true { spawn "noctalia" "msg" "brightness-up"; }
         XF86MonBrightnessDown allow-when-locked=true { spawn "noctalia" "msg" "brightness-down"; }
+        XF86AudioMicMute allow-when-locked=true { spawn "noctalia" "msg" "mic-mute"; }
+        XF86AudioPlay allow-when-locked=true { spawn "noctalia" "msg" "media" "toggle"; }
+        XF86AudioPause allow-when-locked=true { spawn "noctalia" "msg" "media" "toggle"; }
+        XF86AudioNext allow-when-locked=true { spawn "noctalia" "msg" "media" "next"; }
+        XF86AudioPrev allow-when-locked=true { spawn "noctalia" "msg" "media" "previous"; }
 
-        Mod+Left  { focus-column-left; }
-        Mod+Right { focus-column-right; }
-        Mod+Up    { focus-window-up; }
-        Mod+Down  { focus-window-down; }
+        // At the edge of a workspace focus and columns carry on to the
+        // neighbouring monitor (the Lenovo above the laptop, DP-2 beside).
+        Mod+Left  { focus-column-or-monitor-left; }
+        Mod+Right { focus-column-or-monitor-right; }
+        Mod+Up    { focus-window-or-monitor-up; }
+        Mod+Down  { focus-window-or-monitor-down; }
 
-        Mod+Shift+Left  { move-column-left; }
-        Mod+Shift+Right { move-column-right; }
+        Mod+Shift+Left  { move-column-left-or-to-monitor-left; }
+        Mod+Shift+Right { move-column-right-or-to-monitor-right; }
         Mod+Shift+Up    { move-window-up; }
         Mod+Shift+Down  { move-window-down; }
+        // Up/down move within the column, so monitors get their own chord.
+        Mod+Ctrl+Up    { move-column-to-monitor-up; }
+        Mod+Ctrl+Down  { move-column-to-monitor-down; }
+        Mod+Ctrl+Left  { move-column-to-monitor-left; }
+        Mod+Ctrl+Right { move-column-to-monitor-right; }
+
+        // Stack the focused window into the neighbouring column / pull it
+        // out, and show a column's windows as tabs.
+        Mod+BracketLeft  { consume-or-expel-window-left; }
+        Mod+BracketRight { consume-or-expel-window-right; }
+        Mod+W { toggle-column-tabbed-display; }
 
         Mod+1 { focus-workspace 1; }
         Mod+2 { focus-workspace 2; }
@@ -161,6 +190,8 @@ let
         Mod+F { fullscreen-window; }
         Mod+Space { toggle-window-floating; }
         Mod+R { switch-preset-column-width; }
+        Mod+M { maximize-column; }
+        Mod+C { center-column; }
         Mod+Minus { set-column-width "-10%"; }
         Mod+Equal { set-column-width "+10%"; }
 
@@ -225,6 +256,14 @@ let
     layer-rule {
       match namespace="^noctalia-(bar-[^\"]+|notification|dock|panel|attached-panel|osd)$"
       background-effect {
+        xray false
+      }
+    }
+    // The Alt+Tab switcher publishes no blur region, so ask for one.
+    layer-rule {
+      match namespace="^noctalia-window-switcher$"
+      background-effect {
+        blur true
         xray false
       }
     }

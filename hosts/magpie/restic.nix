@@ -28,11 +28,11 @@ in
     "restic/env" = { };
   };
 
-  services.restic.backups.home-server = {
+  services.restic.backups.magpie = {
     # Create the repo on first run if it doesn't exist yet.
     initialize = true;
 
-    # Credentials come from secrets/home-server.yaml. Backblaze B2 via its
+    # Credentials come from secrets/magpie.yaml. Backblaze B2 via its
     # S3-compatible API (not the native b2: backend):
     #   restic/repository : repo URL, e.g.
     #       "s3:https://s3.us-west-004.backblazeb2.com/my-bucket/home-server"
@@ -41,7 +41,8 @@ in
     #   restic/env        : S3 creds — this host's own B2 application key, e.g.
     #                         AWS_ACCESS_KEY_ID=<keyID>
     #                         AWS_SECRET_ACCESS_KEY=<applicationKey>
-    # The key is restricted to the bucket and the `home-server/` prefix, with
+    # The key is restricted to the bucket and the `home-server/` prefix (the
+    # host's name when the repo was made; the prefix stays), with
     # listBuckets,listFiles,readFiles,writeFiles and no deleteFiles (made with
     # `b2 key create`; the web UI's "Read and Write" includes delete). Over S3,
     # restic only hides files, so a compromised host can hide its backups but
@@ -82,10 +83,15 @@ in
       "/var/lib/private/seerr" # settings.json: Jellyfin/Sonarr/Radarr connections
       "/var/lib/bazarr" # bazarr.db, provider credentials
       "/var/lib/qBittorrent" # torrent resume data
+      "/var/lib/slskd" # slskd's databases (transfers, searches, shares cache)
+      "/var/lib/albums-1001" # which daily albums were already fetched
 
       # Secrets / identity that can't be regenerated
       "/var/lib/authelia-main" # storage-encryption-key, jwt/session secrets, OIDC key, users.yml
       "/var/lib/bulwark" # admin config + password hash from the setup wizard
+      # Tailnet node identity: a restore rejoins as the same node and address
+      # (../common/tailnet.nix) without a new key from drake.
+      "/var/lib/tailscale"
       # Runner state; its uuid is in ./forgejo-runner.nix and its token in sops.
       "/var/lib/private/forgejo-runner"
       # The MikroTik's nightly exports, its SSH key and pinned host key
@@ -116,6 +122,10 @@ in
       "/var/lib/private/prowlarr/Definitions" # re-fetched indexer definitions
       "/var/lib/private/seerr/logs"
       "/var/lib/bazarr/log"
+      # In-flight Soulseek transfers; finished albums move into the library.
+      "/var/lib/slskd/downloads"
+      "/var/lib/slskd/incomplete"
+      "/var/lib/slskd/logs"
       "/var/lib/vaultwarden/icon_cache"
       "/var/lib/firefly-iii/cache" # compiled config/routes, rebuilt by its setup unit
       "/var/lib/firefly-iii/storage/logs"
@@ -147,9 +157,13 @@ in
       "--keep-within-weekly 35d"
       "--keep-within-monthly 12m"
       # One-off snapshots of data taken off the box, kept until deleted by
-      # hand (`restic-home-server forget <id>`). So far: /var/lib/romm, the
+      # hand (`restic-magpie forget <id>`). So far: /var/lib/romm, the
       # ROMs and saves left when RomM was removed (2026-12).
       "--keep-tag archive"
+      # The repo only ever holds this box, so drop restic's default grouping
+      # by hostname: snapshots taken as home-server (before the rename) and
+      # as magpie are one history, pruned together.
+      "--group-by paths"
     ];
 
     # Verify the repository after each backup (a non-empty checkOpts flips the
@@ -165,5 +179,17 @@ in
       Persistent = true;
       RandomizedDelaySec = "15min";
     };
+  };
+
+  # Idle CPU and I/O priority (mq-deadline on magpie's SSD honours I/O
+  # classes). A run with no matching parent snapshot (a new path or host name)
+  # re-reads all ~115 GiB for 1.5 hours, and at normal priority that starved
+  # Postgres: row-lock waits ran past the clients' timeouts, and radarr,
+  # sonarr and Forgejo logged cancelled statements all through it
+  # (2026-12-03/05/06/12/16).
+  systemd.services.restic-backups-magpie.serviceConfig = {
+    Nice = 19;
+    CPUSchedulingPolicy = "idle";
+    IOSchedulingClass = "idle";
   };
 }

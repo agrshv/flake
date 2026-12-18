@@ -15,7 +15,7 @@
   #     | sops --filename-override secrets/harmonia.yaml -e \
   #         --input-type yaml --output-type yaml /dev/stdin > secrets/harmonia.yaml
   #   printf '%s' "$sk" | nix key convert-secret-to-public; unset sk
-  # -1 was encrypted to the pre-post-quantum keys, which home-server no longer
+  # -1 was encrypted to the pre-post-quantum keys, which magpie no longer
   # has, so it couldn't be decrypted and was replaced by -2.
   sops.secrets."harmonia/sign-key" = {
     sopsFile = ../../secrets/harmonia.yaml;
@@ -37,8 +37,8 @@
     };
   };
 
-  # LAN and NetBird only (internalHosts in ./nginx.nix). *.agrshv.dev resolves
-  # to this host's NetBird address, so it works wherever NetBird is up.
+  # LAN and tailnet only (internalHosts in ./nginx.nix). *.agrshv.dev resolves
+  # to this host's tailnet address, so it works wherever tailscale is up.
   services.nginx.virtualHosts."cache.agrshv.dev" = {
     forceSSL = true;
     useACMEHost = "agrshv.dev";
