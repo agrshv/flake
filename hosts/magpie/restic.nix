@@ -86,7 +86,10 @@ in
       "/var/lib/qBittorrent" # torrent resume data
       "/var/lib/slskd" # slskd's databases (transfers, searches, shares cache)
       "/var/lib/albums-1001" # which daily albums were already fetched
-      "/var/lib/hass" # Home Assistant: devices, ZHA network keys, automations, history
+      "/var/lib/hass" # Home Assistant: devices, automations, history
+      # Zigbee2MQTT: coordinator_backup.json (the network, restorable onto a
+      # replacement coordinator), the device database, devices.yaml.
+      "/var/lib/zigbee2mqtt"
 
       # Secrets / identity that can't be regenerated
       "/var/lib/authelia-main" # storage-encryption-key, jwt/session secrets, OIDC key, users.yml

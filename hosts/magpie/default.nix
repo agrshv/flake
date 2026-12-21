@@ -30,6 +30,7 @@
     ./forgejo.nix
     ./forgejo-runner.nix
     ./home-assistant.nix
+    ./zigbee2mqtt.nix
     ./harmonia.nix
     ./hardening.nix
     ./dufs.nix

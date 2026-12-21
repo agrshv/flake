@@ -3,12 +3,10 @@
   # HACS). Every integration in use must be listed in extraComponents so Nix
   # builds its Python dependencies in; HA can't pip-install them at runtime.
   #
-  # Zigbee goes through ZHA, built into HA, with no MQTT broker: the
-  # SMLIGHT SLZB-06Mg24U coordinator runs EmberZNet, so in the ZHA setup flow
-  # pick radio type "EZSP" and either its serial port (USB into magpie) or
-  # `socket://<coordinator-ip>:6638` (over Ethernet/PoE; give it a DHCP
-  # reservation). Listing "zha" makes the module grant the serial-device
-  # access (dialout, char-ttyUSB/ACM) a USB coordinator needs.
+  # Zigbee devices come in through Zigbee2MQTT (./zigbee2mqtt.nix), not ZHA.
+  # Add the MQTT integration once in the UI: broker 127.0.0.1, port 1883,
+  # user `homeassistant`, password from sops (`mqtt/homeassistant`). Devices
+  # then appear on their own through Zigbee2MQTT's MQTT discovery.
   #
   # Location, units and time zone are set in the onboarding wizard, not here:
   # the `homeassistant:` block would put the home's coordinates in a public
@@ -24,7 +22,7 @@
       "radio_browser"
       "shopping_list"
       "isal" # fast compression for the HTTP server; HA warns without it
-      "zha"
+      "mqtt" # Zigbee2MQTT's devices
     ];
     config = {
       default_config = { };
