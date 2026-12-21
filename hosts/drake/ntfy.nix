@@ -49,6 +49,7 @@
         "drake:jobs:write-only"
         "home-server:documents:write-only"
         "home-server:albums:write-only"
+        "home-server:home:write-only" # Home Assistant (../magpie/home-assistant.nix)
       ];
       # Lets the iOS app get instant delivery from a self-hosted server.
       upstream-base-url = "https://ntfy.sh";

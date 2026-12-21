@@ -134,6 +134,10 @@ let
       name = "blocky";
       port = 9110;
     }
+    {
+      name = "hass"; # Home Assistant (../magpie/home-assistant.nix)
+      port = 9123;
+    }
   ];
   drakeJobs = [
     {
