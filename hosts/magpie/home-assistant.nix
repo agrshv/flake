@@ -26,19 +26,13 @@
     ];
     config = {
       default_config = { };
-      http = {
-        server_host = [
-          "127.0.0.1"
-          "::1"
-        ];
-        # Behind nginx: trust its X-Forwarded-For, or HA bans the proxy
-        # itself after a few failed logins.
-        use_x_forwarded_for = true;
-        trusted_proxies = [
-          "127.0.0.1"
-          "::1"
-        ];
-      };
+      # No `http:` block: since 2026.11 HA keeps those settings in its own
+      # storage (Settings → System → Network) and flags YAML as deprecated.
+      # The first deploy imported ours into /var/lib/hass/.storage (backed up
+      # by restic): listen on 127.0.0.1 and ::1, trust X-Forwarded-For from
+      # those two as nginx's proxies. On a fresh /var/lib/hass, HA listens
+      # on *:8123 (closed by the firewall) and rejects proxied requests with
+      # 400 until those are set again under Network.
       # Keep the UI editors working: what they save lands in these files in
       # /var/lib/hass, next to the Nix-generated configuration.yaml.
       "automation ui" = "!include automations.yaml";
