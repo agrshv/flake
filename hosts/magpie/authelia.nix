@@ -207,6 +207,15 @@ in
               "user:d3spair"
             ];
           }
+          # The Zigbee2MQTT frontend (./zigbee2mqtt.nix) has no login either and
+          # can pair, remove and reflash devices.
+          {
+            domain = "zigbee.agrshv.dev";
+            policy = "two_factor";
+            subject = [
+              "user:d3spair"
+            ];
+          }
           # The wikis' Quartz sites (./quartz.nix): the threat model and the
           # job search, so only their owner.
           {
