@@ -50,6 +50,7 @@
         "home-server:documents:write-only"
         "home-server:albums:write-only"
         "home-server:home:write-only" # Home Assistant (../magpie/home-assistant.nix)
+        "home-server:changes:write-only" # changedetection.io (../magpie/changedetection.nix)
       ];
       # Lets the iOS app get instant delivery from a self-hosted server.
       upstream-base-url = "https://ntfy.sh";
