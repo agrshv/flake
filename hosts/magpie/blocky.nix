@@ -14,7 +14,7 @@ in
   # mikrotik/dns.tf): DHCP hands out the router, which forwards to blocky at
   # 192.168.88.23 (Quad9 as fallback while blocky is down) and redirects any
   # other plain DNS from the LAN to itself. The tailnet side is Headscale's
-  # global nameserver (../drake/headscale.nix): swift, the phone and the iPad
+  # global nameserver (../drake/headscale.nix): swift and the phone (both profiles)
   # send everything MagicDNS doesn't answer itself (*.ts.agrshv.dev, the
   # agrshv.dev service names) here. The servers don't take the tailnet's DNS
   # (--accept-dns=false), so their own lookups don't depend on blocky. There

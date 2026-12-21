@@ -26,17 +26,19 @@ let
   #   swift                     -> servers          all         admin
   #   servers                  <-> servers          all         monitoring, logs, wrtag proxy, forward-auth
   #   clients                   -> magpie           53          blocky
-  #   starling                  -> servers          tcp/443     web services
+  #   phones                    -> servers          tcp/443     web services
   #                                                 tcp/2443    ntfy (own TLS listener on drake)
   #   clients, magpie           -> internet         all         drake as exit node (opt-in per device)
   #   clients, magpie           -> routed networks  all         drake's subnet routes (tailnet.nix)
   #
-  # The iPad is only a client: DNS, the exit node, the routed networks.
-  clients = [
-    "swift"
+  # The phone is two nodes: Android's Private Space is a separate profile with
+  # its own VPN, so its Tailscale registers on its own (Play-dependent apps
+  # live there, e.g. Symphonium, which streams from Navidrome).
+  phones = [
     "starling"
-    "ipad"
+    "starling-private"
   ];
+  clients = [ "swift" ] ++ phones;
   viaDrake = clients ++ [ "magpie" ];
 
   policy = {
@@ -77,7 +79,7 @@ let
         ];
       }
       {
-        src = [ "starling" ];
+        src = phones;
         dst = [ "tag:server" ];
         ip = [
           "tcp:443"
@@ -143,8 +145,7 @@ in
   # server being down; only new logins and changes wait for it.
   #
   # Users and keys live in its database, not here:
-  #   sudo headscale users create agrshv        # swift, the phone
-  #   sudo headscale users create valera        # the iPad
+  #   sudo headscale users create agrshv        # swift, the phone (both profiles)
   #   sudo headscale preauthkeys create --tags tag:server,tag:exit --reusable --expiration 87600h   # drake
   #   sudo headscale preauthkeys create --tags tag:server --reusable --expiration 87600h            # magpie
   #   sudo headscale nodes list                 # addresses: compare with ../common/tailnet.nix
