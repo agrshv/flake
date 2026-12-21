@@ -40,7 +40,8 @@
     allowPing = false;
 
     # sshd only over the tailnet (and only if the Headscale policy ever lets a
-    # peer reach this host; today none may).
+    # peer reach this host; today only the phones may, and only KDE Connect's
+    # ports below).
     interfaces.tailscale0.allowedTCPPorts = [ 22 ];
 
     # KDE Connect (programs.kdeconnect in common/desktop.nix opens 1714-1764
