@@ -29,6 +29,7 @@
     ./bulwark.nix
     ./forgejo.nix
     ./forgejo-runner.nix
+    ./home-assistant.nix
     ./harmonia.nix
     ./hardening.nix
     ./dufs.nix

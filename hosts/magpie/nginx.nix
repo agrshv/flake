@@ -55,6 +55,7 @@ let
     "bazarr.agrshv.dev"
     "qbittorrent.agrshv.dev"
     "cache.agrshv.dev" # harmonia (./harmonia.nix)
+    "home.agrshv.dev" # ./home-assistant.nix; the companion app comes in over the tailnet
   ];
 
   # Vhosts deliberately outside both gates.

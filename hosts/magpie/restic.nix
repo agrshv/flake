@@ -9,6 +9,7 @@ let
     "jellyfin.service" # /var/lib/jellyfin/data/{jellyfin,library}.db
     "kavita.service" # /var/lib/kavita/config/kavita.db
     "bazarr.service" # /var/lib/bazarr/db/bazarr.db
+    "home-assistant.service" # /var/lib/hass/home-assistant_v2.db (history)
   ];
 in
 {
@@ -85,6 +86,7 @@ in
       "/var/lib/qBittorrent" # torrent resume data
       "/var/lib/slskd" # slskd's databases (transfers, searches, shares cache)
       "/var/lib/albums-1001" # which daily albums were already fetched
+      "/var/lib/hass" # Home Assistant: devices, ZHA network keys, automations, history
 
       # Secrets / identity that can't be regenerated
       "/var/lib/authelia-main" # storage-encryption-key, jwt/session secrets, OIDC key, users.yml
@@ -130,6 +132,9 @@ in
       "/var/lib/firefly-iii/cache" # compiled config/routes, rebuilt by its setup unit
       "/var/lib/firefly-iii/storage/logs"
       "/var/lib/private/forgejo-runner/home/.cache" # job workspaces, fetched actions
+      # HA's own backup tarballs duplicate the rest of /var/lib/hass.
+      "/var/lib/hass/backups"
+      "/var/lib/hass/tts" # cached speech, re-rendered on demand
       "/root/.cache"
     ];
 
