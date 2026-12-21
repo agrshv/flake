@@ -28,7 +28,10 @@ let
   #   clients                   -> magpie           53          blocky
   #   phones                    -> servers          tcp/443     web services
   #                                                 tcp/2443    ntfy (own TLS listener on drake)
-  #   clients, magpie           -> internet         all         drake as exit node (opt-in per device)
+  #   phones                    -> swift            udp/1716    KDE Connect: identity packet
+  #                                                 tcp/1739-1764  files sent to the phone
+  #   swift                     -> phones           tcp/1716-1764  KDE Connect: link, files from the phone
+  #   clients, magpie          -> internet         all         drake as exit node (opt-in per device)
   #   clients, magpie           -> routed networks  all         drake's subnet routes (tailnet.nix)
   #
   # The phone is two nodes: Android's Private Space is a separate profile with
@@ -85,6 +88,23 @@ let
           "tcp:443"
           "tcp:2443"
         ];
+      }
+      # KDE Connect away from the home Wi-Fi, matching swift's firewall
+      # (../swift/network-privacy.nix). Broadcasts don't cross the tailnet:
+      # the phone app has swift added by address (swift.ts.agrshv.dev), sends
+      # its identity packet there, and kdeconnectd dials the phone back.
+      {
+        src = phones;
+        dst = [ "swift" ];
+        ip = [
+          "udp:1716"
+          "tcp:1739-1764"
+        ];
+      }
+      {
+        src = [ "swift" ];
+        dst = phones;
+        ip = [ "tcp:1716-1764" ];
       }
       {
         src = viaDrake;
