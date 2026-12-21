@@ -23,7 +23,7 @@
     magpie = "100.64.0.2"; # tag:server
     swift = "100.64.0.3"; # user agrshv
     starling = "100.64.0.4"; # user agrshv, Android phone
-    ipad = "100.64.0.5"; # user valera
+    starling-private = "100.64.0.5"; # user agrshv, the phone's Private Space
   };
 
   # Destinations the home ISP interferes with, routed out through drake (a

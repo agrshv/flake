@@ -26,17 +26,22 @@ let
   #   swift                     -> servers          all         admin
   #   servers                  <-> servers          all         monitoring, logs, wrtag proxy, forward-auth
   #   clients                   -> magpie           53          blocky
-  #   starling                  -> servers          tcp/443     web services
+  #   phones                    -> servers          tcp/443     web services
   #                                                 tcp/2443    ntfy (own TLS listener on drake)
-  #   clients, magpie           -> internet         all         drake as exit node (opt-in per device)
+  #   phones                    -> swift            udp/1716    KDE Connect: identity packet
+  #                                                 tcp/1739-1764  files sent to the phone
+  #   swift                     -> phones           tcp/1716-1764  KDE Connect: link, files from the phone
+  #   clients, magpie          -> internet         all         drake as exit node (opt-in per device)
   #   clients, magpie           -> routed networks  all         drake's subnet routes (tailnet.nix)
   #
-  # The iPad is only a client: DNS, the exit node, the routed networks.
-  clients = [
-    "swift"
+  # The phone is two nodes: Android's Private Space is a separate profile with
+  # its own VPN, so its Tailscale registers on its own (Play-dependent apps
+  # live there, e.g. Symphonium, which streams from Navidrome).
+  phones = [
     "starling"
-    "ipad"
+    "starling-private"
   ];
+  clients = [ "swift" ] ++ phones;
   viaDrake = clients ++ [ "magpie" ];
 
   policy = {
@@ -77,12 +82,29 @@ let
         ];
       }
       {
-        src = [ "starling" ];
+        src = phones;
         dst = [ "tag:server" ];
         ip = [
           "tcp:443"
           "tcp:2443"
         ];
+      }
+      # KDE Connect away from the home Wi-Fi, matching swift's firewall
+      # (../swift/network-privacy.nix). Broadcasts don't cross the tailnet:
+      # the phone app has swift added by address (swift.ts.agrshv.dev), sends
+      # its identity packet there, and kdeconnectd dials the phone back.
+      {
+        src = phones;
+        dst = [ "swift" ];
+        ip = [
+          "udp:1716"
+          "tcp:1739-1764"
+        ];
+      }
+      {
+        src = [ "swift" ];
+        dst = phones;
+        ip = [ "tcp:1716-1764" ];
       }
       {
         src = viaDrake;
@@ -143,8 +165,7 @@ in
   # server being down; only new logins and changes wait for it.
   #
   # Users and keys live in its database, not here:
-  #   sudo headscale users create agrshv        # swift, the phone
-  #   sudo headscale users create valera        # the iPad
+  #   sudo headscale users create agrshv        # swift, the phone (both profiles)
   #   sudo headscale preauthkeys create --tags tag:server,tag:exit --reusable --expiration 87600h   # drake
   #   sudo headscale preauthkeys create --tags tag:server --reusable --expiration 87600h            # magpie
   #   sudo headscale nodes list                 # addresses: compare with ../common/tailnet.nix

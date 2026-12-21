@@ -55,12 +55,15 @@ let
     "bazarr.agrshv.dev"
     "qbittorrent.agrshv.dev"
     "cache.agrshv.dev" # harmonia (./harmonia.nix)
+    "home.agrshv.dev" # ./home-assistant.nix; the companion app comes in over the tailnet
+    "zigbee.agrshv.dev" # ./zigbee2mqtt.nix; also behind Authelia
   ];
 
   # Vhosts deliberately outside both gates.
   exemptHosts = [
     "_" # the catch-all default server below: listens on :80 only, serves nothing
     "blocky-metrics" # :9110, tailnet-only by firewall, /metrics only (./metrics.nix)
+    "hass-metrics" # :9123, tailnet-only by firewall, /metrics only (./home-assistant.nix)
   ];
 
   # guardedHosts can't be derived from config.services.nginx.virtualHosts —
