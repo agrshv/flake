@@ -10,6 +10,8 @@ let
     "kavita.service" # /var/lib/kavita/config/kavita.db
     "bazarr.service" # /var/lib/bazarr/db/bazarr.db
     "home-assistant.service" # /var/lib/hass/home-assistant_v2.db (history)
+    # Not SQLite, but the same problem: url-watches.json and the snapshots.
+    "changedetection-io.service" # /var/lib/changedetection-io
   ];
 in
 {
@@ -90,6 +92,7 @@ in
       # Zigbee2MQTT: coordinator_backup.json (the network, restorable onto a
       # replacement coordinator), the device database, devices.yaml.
       "/var/lib/zigbee2mqtt"
+      "/var/lib/changedetection-io" # watches, their history and settings
 
       # Secrets / identity that can't be regenerated
       "/var/lib/authelia-main" # storage-encryption-key, jwt/session secrets, OIDC key, users.yml

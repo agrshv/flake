@@ -24,9 +24,11 @@
 
     ./albums-1001.nix
     ./arr.nix
+    ./atuin.nix
     ./authelia.nix
     ./blocky.nix
     ./bulwark.nix
+    ./changedetection.nix
     ./forgejo.nix
     ./forgejo-runner.nix
     ./home-assistant.nix

@@ -57,6 +57,8 @@ let
     "cache.agrshv.dev" # harmonia (./harmonia.nix)
     "home.agrshv.dev" # ./home-assistant.nix; the companion app comes in over the tailnet
     "zigbee.agrshv.dev" # ./zigbee2mqtt.nix; also behind Authelia
+    "changes.agrshv.dev" # ./changedetection.nix; also behind Authelia
+    "atuin.agrshv.dev" # ./atuin.nix; Atuin's own accounts
   ];
 
   # Vhosts deliberately outside both gates.

@@ -216,6 +216,15 @@ in
               "user:d3spair"
             ];
           }
+          # changedetection.io (./changedetection.nix): one shared watch list
+          # with no accounts, so only its owner.
+          {
+            domain = "changes.agrshv.dev";
+            policy = "two_factor";
+            subject = [
+              "user:d3spair"
+            ];
+          }
           # The wikis' Quartz sites (./quartz.nix): the threat model and the
           # job search, so only their owner.
           {

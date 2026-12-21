@@ -10,6 +10,7 @@
 {
   imports = [
     ./programs/anki.nix
+    ./programs/atuin.nix
     ./programs/bash.nix
     ./programs/bitwarden.nix
     ./programs/claude-code.nix
