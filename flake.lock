@@ -123,11 +123,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797334653,
-        "narHash": "sha256-6KmnkILlS35dk3wFyxXiw1ioLHnQpqORP4n0sMFig5U=",
+        "lastModified": 1797836952,
+        "narHash": "sha256-OoVZHJHodwLiUM6QgfyVY86fRHkbjosecMoQzkbYnvs=",
         "ref": "refs/heads/main",
-        "rev": "7f113e7571173800b22ef96b05d355f9d2d35134",
-        "revCount": 17,
+        "rev": "c380738c3d3f6587f5b1ee54627da7914609e3e1",
+        "revCount": 21,
         "type": "git",
         "url": "ssh://forgejo@git.agrshv.dev/agrshv/jobscout.git"
       },
