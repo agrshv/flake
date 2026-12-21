@@ -23,6 +23,16 @@
       "shopping_list"
       "isal" # fast compression for the HTTP server; HA warns without it
       "mqtt" # Zigbee2MQTT's devices
+      # Notifications through ntfy on drake, set up in the UI: server
+      # https://ntfy.agrshv.dev:2443, the `home-server` publisher's token
+      # (NTFY_TOKEN in sops `ntfy/env`), topic `home`, its only HA topic
+      # (../drake/ntfy.nix). They arrive even while the phone's Private
+      # Space, where the companion app lives, is locked.
+      "ntfy"
+      "prometheus" # sensor history into VictoriaMetrics on drake, see below
+      # A button per PC, added in the UI with the PC's MAC; the PC needs
+      # Wake-on-LAN enabled in its firmware and network card.
+      "wake_on_lan"
     ];
     config = {
       default_config = { };
@@ -38,6 +48,20 @@
       "automation ui" = "!include automations.yaml";
       "scene ui" = "!include scenes.yaml";
       "script ui" = "!include scripts.yaml";
+
+      # /api/prometheus without a token: HA listens on loopback only, and
+      # the one way in from outside is the tailnet-only metrics vhost below
+      # (home.agrshv.dev refuses the path). Only the domains with readings
+      # worth graphing, so the phone's tracker and zones stay out of drake.
+      prometheus = {
+        requires_auth = false;
+        namespace = "hass";
+        filter.include_domains = [
+          "sensor"
+          "binary_sensor"
+          "switch"
+        ];
+      };
     };
   };
 
@@ -57,5 +81,22 @@
       proxyPass = "http://127.0.0.1:8123";
       proxyWebsockets = true; # the frontend runs entirely over a websocket
     };
+    # Unauthenticated (see prometheus above): served to drake only.
+    locations."/api/prometheus".return = "404";
   };
+
+  # Metrics for VictoriaMetrics on drake (../drake/monitoring.nix), like
+  # blocky's in ./metrics.nix: /metrics only, on a port the firewall opens
+  # to the tailnet alone.
+  services.nginx.virtualHosts."hass-metrics" = {
+    listen = [
+      {
+        addr = "0.0.0.0";
+        port = 9123;
+      }
+    ];
+    locations."= /metrics".proxyPass = "http://127.0.0.1:8123/api/prometheus";
+    locations."/".return = "404";
+  };
+  networking.firewall.interfaces.tailscale0.allowedTCPPorts = [ 9123 ];
 }
