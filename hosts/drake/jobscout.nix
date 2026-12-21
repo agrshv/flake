@@ -6,8 +6,9 @@
 
   # The scout itself lives in git.agrshv.dev/agrshv/jobscout (moved 2026-11-03);
   # this file keeps what depends on drake. It scores through OpenRouter since
-  # 2026-11-04 (Gemini 3.7 Flash on Vertex; the module's default, DeepSeek V4.1
-  # Flash 1214 on any zero-retention provider, from jobscout#5), so ollama is
+  # 2026-11-04 (Gemini 3.7 Flash on Vertex until 2026-12-21; since jobscout#6
+  # the module's default, DeepSeek V4.1 Flash 1214 on any zero-retention
+  # provider), so ollama is
   # off here: the local qwen3:4b ranked his applications worse than chance.
   services.jobscout = {
     enable = true;
