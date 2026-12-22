@@ -1,3 +1,4 @@
+{ pkgs-unstable, ... }:
 {
   # Home Assistant from nixpkgs (an HA "Core" install: no add-on store, no
   # HACS). Every integration in use must be listed in extraComponents so Nix
@@ -13,6 +14,11 @@
   # repo, and setting it in YAML locks those fields in the UI.
   services.home-assistant = {
     enable = true;
+    # From unstable until nixos-26.11 ships 2026.12.2 or later: earlier
+    # versions bundle orjson with critical vulnerabilities (HA's repair
+    # alert "orjson.markdown_homeassistant", security advisory of
+    # 2026-12-11). Drop this once stable catches up.
+    package = pkgs-unstable.home-assistant;
     extraComponents = [
       "default_config" # the usual frontend, history, energy, backup, …
       # What the onboarding wizard sets up; without them it errors out.
