@@ -39,6 +39,9 @@
       # A button per PC, added in the UI with the PC's MAC; the PC needs
       # Wake-on-LAN enabled in its firmware and network card.
       "wake_on_lan"
+      # Model Context Protocol server at /api/mcp, for AI clients; added in
+      # the UI. Without it here, its setup fails on missing aiohttp_sse.
+      "mcp_server"
     ];
     config = {
       default_config = { };
