@@ -1,4 +1,4 @@
-{ pkgs-unstable, ... }:
+{ pkgs, pkgs-unstable, ... }:
 {
   # Home Assistant from nixpkgs (an HA "Core" install: no add-on store, no
   # HACS). Every integration in use must be listed in extraComponents so Nix
@@ -72,6 +72,15 @@
         ];
       };
     };
+
+    # Dashboard cards in place of HACS. The module loads them as Lovelace
+    # resources from YAML (lovelace.resource_mode = "yaml"), so the UI's
+    # Resources page is read-only; the dashboards themselves stay in HA's
+    # storage and remain editable in the UI.
+    customLovelaceModules = with pkgs.home-assistant-custom-lovelace-modules; [
+      mushroom # cards and chips
+      mini-graph-card # compact history graphs
+    ];
   };
 
   # The !include targets must exist, or HA refuses to load the config.
