@@ -9,6 +9,18 @@ let
   grafanaDir = config.services.grafana.dataDir;
   tailnet = import ../common/tailnet.nix;
 
+  # What magpie's nightly backup stops on purpose (../magpie/backup-paused.nix),
+  # as Alertmanager regexes: the only alerts BackupWindow below may hold back.
+  # `[.]`, not `\.`: Alertmanager's matcher parser rejects unknown escapes.
+  backupPaused = import ../magpie/backup-paused.nix;
+  backupPausedRegex =
+    field:
+    lib.concatMapStringsSep "|" (lib.replaceStrings [ "." ] [ "[.]" ]) (
+      lib.concatMap (p: p.${field} or [ ]) backupPaused
+    );
+  # Longest run in the 60 days before this went in: 114 min; usual: 15 min.
+  backupWindowMax = "2h";
+
   # Black-box probes: everything else here is measured from inside the
   # hosts, so nothing noticed a vhost answering 502, Authelia breaking, or
   # Stalwart's own certificate (it runs its ACME outside security.acme)
@@ -400,6 +412,28 @@ in
         ];
       }
       {
+        name = "backup";
+        rules = [
+          {
+            # Not a problem by itself: magpie's restic run stops the services
+            # in ../magpie/backup-paused.nix, and this holds back the probe and
+            # scrape alerts that raises (inhibit_rules below; its own route
+            # goes nowhere). Only for the first backupWindowMax of a run, so a
+            # backup that hangs with those services stopped still alerts.
+            # keep_firing_for covers the services starting up again after
+            # restic's cleanup hook.
+            alert = "BackupWindow";
+            expr =
+              let
+                running = ''node_systemd_unit_state{host="magpie",name="restic-backups-magpie.service",state="activating"}'';
+              in
+              "${running} == 1 unless on(host) min_over_time(${running}[${backupWindowMax}]) == 1";
+            keep_firing_for = "10m";
+            annotations.summary = "Nightly backup on {{ $labels.host }}: its paused services' alerts are held back";
+          }
+        ];
+      }
+      {
         name = "services";
         rules = [
           {
@@ -456,6 +490,11 @@ in
         repeat_interval = "12h";
         routes = [
           {
+            # Only an inhibit source (see inhibit_rules): nothing to send.
+            matchers = [ ''alertname="BackupWindow"'' ];
+            receiver = "null";
+          }
+          {
             # Pushed events (laptop unit failures, infra CI drift) carry a
             # fixed endsAt: their "resolved" would only mean the time ran out.
             matchers = [ ''source="push"'' ];
@@ -470,6 +509,24 @@ in
           target_matchers = [ ''alertname="ProbeFailed"'' ];
           equal = [ "host" ];
         }
+        # magpie's nightly backup stops a fixed set of services (BackupWindow
+        # above): hold back their probes and scrapes, nothing else.
+        {
+          source_matchers = [ ''alertname="BackupWindow"'' ];
+          target_matchers = [
+            ''alertname="ProbeFailed"''
+            ''probe=~"${backupPausedRegex "vhosts"}"''
+          ];
+          equal = [ "host" ];
+        }
+        {
+          source_matchers = [ ''alertname="BackupWindow"'' ];
+          target_matchers = [
+            ''alertname="TargetDown"''
+            ''job=~"${backupPausedRegex "jobs"}"''
+          ];
+          equal = [ "host" ];
+        }
       ];
       receivers =
         let
@@ -480,6 +537,7 @@ in
           };
         in
         [
+          { name = "null"; }
           {
             name = "ntfy";
             webhook_configs = [ (ntfy true) ];

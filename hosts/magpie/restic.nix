@@ -1,18 +1,9 @@
 { config, ... }:
 let
   # Units whose on-disk SQLite databases are in the restic path set; paused
-  # while the backup runs (see backupPrepareCommand below).
-  sqliteServices = builtins.concatStringsSep " " [
-    "navidrome.service" # /var/lib/navidrome/navidrome.db
-    "wrtagweb.service" # /var/lib/wrtag/wrtag.db
-    "paperless-scheduler.service" # /var/lib/paperless/celerybeat-schedule.db
-    "jellyfin.service" # /var/lib/jellyfin/data/{jellyfin,library}.db
-    "kavita.service" # /var/lib/kavita/config/kavita.db
-    "bazarr.service" # /var/lib/bazarr/db/bazarr.db
-    "home-assistant.service" # /var/lib/hass/home-assistant_v2.db (history)
-    # Not SQLite, but the same problem: url-watches.json and the snapshots.
-    "changedetection-io.service" # /var/lib/changedetection-io
-  ];
+  # while the backup runs (see backupPrepareCommand below). Listed in
+  # ./backup-paused.nix, which drake's alerting reads too.
+  sqliteServices = builtins.concatStringsSep " " (map (p: p.unit) (import ./backup-paused.nix));
 in
 {
   # Consistent SQL dumps of the whole Postgres cluster (pg_dumpall: immich,
