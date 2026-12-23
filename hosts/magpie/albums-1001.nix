@@ -251,25 +251,39 @@ let
         fi
 
         # Soulseek matches words, so search on plain lowercase words only.
-        local query id
-        query=$(jq -rn --arg s "$artist $name" '$s | ascii_downcase | gsub("[^\\p{L}\\p{N}]+"; " ") | gsub("^ +| +$"; "")')
-        id=$(cat /proc/sys/kernel/random/uuid)
-        echo "searching slskd for '$query' (expecting $tracks tracks)"
-        jq -n --arg id "$id" --arg q "$query" \
-          '{id: $id, searchText: $q, searchTimeout: 30000, filterResponses: true, minimumResponseFileCount: 3}' |
-          curl -fsS -m 30 -H 'Content-Type: application/json' --data-binary @- "$slskd/searches" >/dev/null
+        # search <query>: prints slskd's responses to it.
+        search() {
+          local id
+          id=$(cat /proc/sys/kernel/random/uuid)
+          echo "searching slskd for '$1' (expecting $tracks tracks)" >&2
+          jq -n --arg id "$id" --arg q "$1" \
+            '{id: $id, searchText: $q, searchTimeout: 30000, filterResponses: true, minimumResponseFileCount: 3}' |
+            curl -fsS -m 30 -H 'Content-Type: application/json' --data-binary @- "$slskd/searches" >/dev/null || return
 
-        for _ in $(seq 40); do
-          sleep 5
-          if [ "$(curl -fsS -m 30 "$slskd/searches/$id" | jq .isComplete)" = true ]; then
-            break
-          fi
-        done
+          for _ in $(seq 40); do
+            sleep 5
+            if [ "$(curl -fsS -m 30 "$slskd/searches/$id" | jq .isComplete)" = true ]; then
+              break
+            fi
+          done
+          curl -fsS -m 120 "$slskd/searches/$id/responses"
+        }
+
+        local query responses
+        query=$(jq -rn --arg s "$artist $name" '$s | ascii_downcase | gsub("[^\\p{L}\\p{N}]+"; " ") | gsub("^ +| +$"; "")')
+        responses=$(search "$query")
+        # The Soulseek server hands clients a list of excluded phrases (rights
+        # holders' takedowns, e.g. "merriweather post pavilion") and peers drop
+        # any search containing one, so it gets no responses at all. Words
+        # with their first letter wildcarded (*erriweather) slip past it.
+        if [ "$(jq length <<<"$responses")" -eq 0 ]; then
+          query=$(jq -rn --arg q "$query" '$q | split(" ") | map(if length > 1 then "*" + .[1:] else . end) | join(" ")')
+          responses=$(search "$query")
+        fi
 
         local candidates pick summary
         candidates=$(
-          curl -fsS -m 120 "$slskd/searches/$id/responses" |
-            jq -c --arg album "$name" --arg artist "$artist" --argjson n "$tracks" --argjson tried "$tried" -f ${pickJq}
+          jq -c --arg album "$name" --arg artist "$artist" --argjson n "$tracks" --argjson tried "$tried" -f ${pickJq} <<<"$responses"
         )
 
         # Peers go offline or refuse; fall through to the next candidate.
