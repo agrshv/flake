@@ -658,10 +658,10 @@ in
     # `/model`, `/theme` and the notification toggle still work, but only for
     # the running session. Change them here instead.
     settings = {
-      # Default model for every new session. The alias follows the latest
-      # Opus (5.5 at the time of writing), whose context is natively 1M, so
-      # no `[1m]` suffix is needed.
-      model = "opus";
+      # Default model for every new session, pinned to Opus 5.6 (needs
+      # Claude Code 2.1.358 or later). Its context is natively 1M, so no
+      # `[1m]` suffix is needed.
+      model = "claude-opus-5-6";
       # Most work here changes real systems (Terraform, Flux, NixOS), where a
       # shallow answer costs more than the extra thinking. Applies to every
       # model, not just Opus; `/effort` lasts only for the session. For a
