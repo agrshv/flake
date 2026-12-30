@@ -443,11 +443,11 @@
     },
     "work": {
       "locked": {
-        "lastModified": 1798002525,
-        "narHash": "sha256-4g8WYbl9BLGXk4+OBngx9MMV5cIFrQKVNrI6INCl5/w=",
+        "lastModified": 1798561498,
+        "narHash": "sha256-xw3zc8YtG/GFzqxyIOQ8/LzCjdGGkKhEWNubDEJOlXY=",
         "ref": "refs/heads/master",
-        "rev": "b378f3a3175aef4d037afd673668a4f7d10b0c1e",
-        "revCount": 40,
+        "rev": "0895e13e82c0077cefffa7eee566b987c2700e35",
+        "revCount": 42,
         "type": "git",
         "url": "ssh://forgejo@git.agrshv.dev/agrshv/flake-work.git"
       },
