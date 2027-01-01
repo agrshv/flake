@@ -24,6 +24,7 @@ in
     ./jobscout.nix
     ./wrtag-proxy.nix
     ./headscale.nix
+    ./factorio.nix
     inputs.jobscout.nixosModules.default
   ];
 
@@ -59,6 +60,14 @@ in
     "console=tty1"
     "console=ttyAMA0,115200"
   ];
+
+  # Unfree, and exactly these: Stalwart (the SEL licence) and the game server.
+  nixpkgs.config.allowUnfreePredicate =
+    pkg:
+    builtins.elem (lib.getName pkg) [
+      "stalwart-bin"
+      "factorio-headless"
+    ];
 
   networking.hostName = "drake";
 
