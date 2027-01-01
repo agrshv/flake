@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
   cfg = config.services.factorio;
 in
@@ -40,6 +40,16 @@ in
     CPUWeight = 50;
     MemoryMax = "4G";
   };
+
+  # The module creates a missing world with a random seed and has no option for
+  # it, so create it first; its own check then finds the save and does nothing.
+  # Only used for a new world: to regenerate, stop the service, move saves/
+  # away and start it again.
+  systemd.services.factorio.preStart = lib.mkBefore ''
+    save=/var/lib/${cfg.stateDirName}/saves/${cfg.saveName}.zip
+    test -e "$save" || ${lib.getExe' cfg.package "factorio"} \
+      --config=${cfg.configFile} --create="$save" --map-gen-seed=3194498019
+  '';
 
   # DynamicUser, so the real path. Saves are written to a temporary file and
   # renamed, so the server needn't stop for the backup.
