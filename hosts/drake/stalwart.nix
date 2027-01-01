@@ -98,9 +98,6 @@ in
     url = "https://mail.agrshv.dev";
   };
 
-  # The SEL licence is unfree in nixpkgs; allow exactly this package.
-  nixpkgs.config.allowUnfreePredicate = pkg: lib.getName pkg == "stalwart-bin";
-
   users.users.stalwart.uid = id;
   users.groups.stalwart.gid = id;
 

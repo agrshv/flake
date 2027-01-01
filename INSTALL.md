@@ -149,8 +149,8 @@ from Bitwarden.
 Ports are gated twice: the NixOS firewall *and* the OCI subnet's security
 list. Opening one without the other is the usual reason something is
 unreachable. drake opens 25/443/465/993 (stalwart), 2443 (ntfy),
-udp/3478 (headscale's STUN) and udp/41641 (tailscale) publicly; SSH (22)
-and 4190 (ManageSieve) are tailnet-only.
+udp/3478 (headscale's STUN), udp/34197 (factorio) and udp/41641 (tailscale)
+publicly; SSH (22) and 4190 (ManageSieve) are tailnet-only.
 
 Alerts: any unit can page you by adding
 `onFailure = [ "ntfy-alert@<unit>.service" ];` (`ntfy-ok@` for successes) —
