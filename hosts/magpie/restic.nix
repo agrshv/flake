@@ -159,8 +159,9 @@ in
       "--keep-within-weekly 35d"
       "--keep-within-monthly 12m"
       # One-off snapshots of data taken off the box, kept until deleted by
-      # hand (`restic-magpie forget <id>`). So far: /var/lib/romm, the
-      # ROMs and saves left when RomM was removed (2026-12).
+      # hand (`restic-magpie forget <id>`). So far: /var/lib/romm (4be64c6e), the
+      # ROMs and saves left when RomM was removed (2026-12), and Readeck's
+      # articles, database dump and bookmarks.json (b4231892, 2027-01, #29).
       "--keep-tag archive"
       # The repo only ever holds this box, so drop restic's default grouping
       # by hostname: snapshots taken as home-server (before the rename) and
