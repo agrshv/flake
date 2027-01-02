@@ -6,7 +6,7 @@ in
   # changedetection.io: watches web pages (prices, restocks, release notes)
   # and notifies on change. Notifications go to drake's ntfy, set up once in
   # the UI (Settings → Notifications) as an Apprise URL:
-  #   ntfys://<token>@ntfy.agrshv.dev:2443/changes
+  #   ntfys://<token>@ntfy.agrshv.dev/changes
   # with the `home-server` publisher's token from ntfy/env (./default.nix),
   # which may write to `changes` (../drake/ntfy.nix).
   #

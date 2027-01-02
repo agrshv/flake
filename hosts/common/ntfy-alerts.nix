@@ -39,7 +39,7 @@ in
     url = lib.mkOption {
       type = lib.types.nullOr lib.types.str;
       default = null;
-      example = "https://ntfy.agrshv.dev:2443/alerts";
+      example = "https://ntfy.agrshv.dev/alerts";
       description = "ntfy publish URL, topic included. Set this or alertmanagerUrl.";
     };
     environmentFile = lib.mkOption {

@@ -30,7 +30,7 @@
       "isal" # fast compression for the HTTP server; HA warns without it
       "mqtt" # Zigbee2MQTT's devices
       # Notifications through ntfy on drake, set up in the UI: server
-      # https://ntfy.agrshv.dev:2443, the `home-server` publisher's token
+      # https://ntfy.agrshv.dev, the `home-server` publisher's token
       # (NTFY_TOKEN in sops `ntfy/env`), topic `home`, its only HA topic
       # (../drake/ntfy.nix). They arrive even while the phone's Private
       # Space, where the companion app lives, is locked.

@@ -17,22 +17,52 @@
     "ntfy/publish-env".restartUnits = [ "alertmanager.service" ];
   };
 
-  # DNS-01 via the drake-wide ACME defaults in ./nginx.nix. ntfy keeps its own
-  # :2443 listener and cert (clients have the port in their URLs) rather than
-  # going through nginx.
-  security.acme.certs."ntfy.agrshv.dev".reloadServices = [ "ntfy-sh.service" ];
+  # DNS-01 via the drake-wide ACME defaults in ./nginx.nix. Both nginx and
+  # ntfy's own :2443 listener serve this cert.
+  security.acme.certs."ntfy.agrshv.dev".reloadServices = [
+    "nginx.service"
+    "ntfy-sh.service"
+  ];
+
+  # ntfy on :443. Its own :2443 listener stays until every client has moved
+  # (agrshv/flake#28): the Android app keeps the port in each subscription, and
+  # UnifiedPush endpoints were handed out with it.
+  services.nginx.virtualHosts."ntfy.agrshv.dev" = {
+    forceSSL = true;
+    useACMEHost = "ntfy.agrshv.dev";
+    locations."/" = {
+      proxyPass = "http://127.0.0.1:2586";
+      proxyWebsockets = true;
+      # Subscriptions are streams held open for hours; ntfy sends a keepalive
+      # every 45 s. Attachments are capped by ntfy itself (15M by default).
+      extraConfig = ''
+        proxy_buffering off;
+        proxy_request_buffering off;
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+        client_max_body_size 20m;
+      '';
+    };
+  };
 
   services.ntfy-sh = {
     enable = true;
     environmentFile = config.sops.secrets."ntfy/env".path;
     settings = {
-      # 2443 because stalwart owned 443 when this was set up. A plain-HTTP
-      # listener on loopback stays too — the alert units, Alertmanager and the
-      # vmalert healthcheck publish there, so local notifications never depend
-      # on the certificate or the firewall. Pinned: 26.11 moved the module's
-      # default to [::1]:2586, which every one of those 127.0.0.1 URLs misses.
+      # The loopback listener is nginx's upstream. The alert units,
+      # Alertmanager and the vmalert healthcheck publish there directly, so
+      # local notifications never depend on the certificate or the firewall.
+      # Pinned: 26.11 moved the module's default to [::1]:2586, which every one
+      # of those 127.0.0.1 URLs misses.
       listen-http = "127.0.0.1:2586";
-      base-url = "https://ntfy.agrshv.dev:2443";
+      # iOS matches pushes by this URL, so a subscription made with :2443 stops
+      # getting instant delivery until it is re-added without the port.
+      base-url = "https://ntfy.agrshv.dev";
+      # Rate limits count the client nginx saw (the last X-Forwarded-For
+      # entry), not 127.0.0.1. Requests without the header, i.e. loopback and
+      # :2443, still count by their own address.
+      behind-proxy = true;
+      # Left from when stalwart owned 443; goes once nothing connects (#28).
       listen-https = ":2443";
       key-file = "/run/credentials/ntfy-sh.service/key.pem";
       cert-file = "/run/credentials/ntfy-sh.service/cert.pem";

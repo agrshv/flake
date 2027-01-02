@@ -96,7 +96,7 @@ let
 
       music=/var/lib/navidrome/music
       slskd=http://127.0.0.1:5030/api/v0
-      ntfy=https://ntfy.agrshv.dev:2443/albums
+      ntfy=https://ntfy.agrshv.dev/albums
       page="https://1001albumsgenerator.com/$ALBUMS_PROJECT"
       seen="$STATE_DIRECTORY/seen"
       pending="$STATE_DIRECTORY/pending.json"

@@ -27,7 +27,7 @@ let
   #   servers                  <-> servers          all         monitoring, logs, wrtag proxy, forward-auth
   #   clients                   -> magpie           53          blocky
   #   phones                    -> servers          tcp/443     web services
-  #                                                 tcp/2443    ntfy (own TLS listener on drake)
+  #                                                 tcp/2443    ntfy (old port, until #28 drops it)
   #   phones                    -> swift            udp/1716    KDE Connect: identity packet
   #                                                 tcp/1739-1764  files sent to the phone
   #   swift                     -> phones           tcp/1716-1764  KDE Connect: link, files from the phone
@@ -148,14 +148,7 @@ let
       ]
       ++ vhostsOn inputs.self.nixosConfigurations.magpie
     )
-    ++ recordsFor "drake" (
-      [
-        "drake.agrshv.dev"
-        # Not an nginx vhost: ntfy terminates TLS itself on 2443 (./ntfy.nix).
-        "ntfy.agrshv.dev"
-      ]
-      ++ vhostsOn { inherit config; }
-    );
+    ++ recordsFor "drake" ([ "drake.agrshv.dev" ] ++ vhostsOn { inherit config; });
 in
 {
   # Coordination server for the tailnet (Tailscale clients on every host and

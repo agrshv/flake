@@ -50,7 +50,7 @@ let
     # public address).
     ++ map (p: p // { host = "drake"; }) [
       {
-        name = "ntfy.agrshv.dev";
+        name = "ntfy.agrshv.dev:2443"; # until #28 drops the port
         module = "https";
         target = "https://ntfy.agrshv.dev:2443/v1/health";
       }

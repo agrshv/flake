@@ -120,7 +120,7 @@ in
             click: "https://${cfg.domain}/documents/\(.id)/details"
           }' <<<"$doc" |
             curl -fsS -m 15 --retry 3 -H "Authorization: Bearer $NTFY_TOKEN" \
-              --data-binary @- https://ntfy.agrshv.dev:2443/ >/dev/null
+              --data-binary @- https://ntfy.agrshv.dev/ >/dev/null
         done
     '';
   };
