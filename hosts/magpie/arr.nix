@@ -317,7 +317,24 @@ in
         # The standard size table, which HD Bluray + WEB is meant for. The SQP
         # one rejected most encodes of older films outright (1080p Bluray under
         # 3.1 GB), and there is only one table per instance.
-        quality_definition.type = "movie";
+        # Its maximums are unlimited, though, so the best-scored release could
+        # be a near-remux: 27 GB for The Dark Knight on a 447 GB disk (#118).
+        # Ordinary encodes here ran 35-92 MB/min, the outsized ones 146-184.
+        quality_definition = {
+          type = "movie";
+          qualities =
+            map
+              (name: {
+                inherit name;
+                preferred = 90;
+                max = 100; # MB per minute: 15 GB for 2.5 hours
+              })
+              [
+                "Bluray-1080p"
+                "WEBDL-1080p"
+                "WEBRip-1080p"
+              ];
+        };
         # Films in HDRezka's or TVShows' voice-over; a full dub gets no bonus.
         custom_formats =
           map
